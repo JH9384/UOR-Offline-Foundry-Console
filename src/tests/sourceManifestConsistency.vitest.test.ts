@@ -15,6 +15,12 @@ import {
   validateLocalSourceManifestConsistency,
 } from '../shared/data/toolchainPinManifest';
 import {
+  VERDANT_AQM_BENCHMARK_PLANS,
+  VERDANT_AQM_CAPABILITY_INVENTORY,
+  VERDANT_AQM_EXPERIMENT_DEFINITIONS,
+  VERDANT_AQM_REPO_IDENTITY,
+} from '../shared/data/verdantAqmProgramData';
+import {
   INITIAL_APPROVALS,
   INITIAL_ARTIFACTS,
   INITIAL_PROJECTS,
@@ -53,6 +59,10 @@ describe('CI Manifest Consistency, Windmill Registry Convergence, .holo Negative
         text: fs.readFileSync(path.join(repoRoot, 'docs/INTEGRATION_BOUNDARIES.md'), 'utf8'),
       },
       {
+        label: 'docs/VERDANT_AQM_PHASE1.md',
+        text: fs.readFileSync(path.join(repoRoot, 'docs/VERDANT_AQM_PHASE1.md'), 'utf8'),
+      },
+      {
         label: 'README.md',
         text: fs.readFileSync(path.join(repoRoot, 'README.md'), 'utf8'),
       },
@@ -81,6 +91,36 @@ describe('CI Manifest Consistency, Windmill Registry Convergence, .holo Negative
         expect(art.text).not.toContain(staleSha);
       }
     }
+
+    // Verify AQ-01..AQ-23 inventory completeness and explicit inconsistency flags
+    expect(VERDANT_AQM_REPO_IDENTITY.baselineCommitSha).toBe(
+      '14894d5ade9e6d8bb75d6be1efecaf0d27853a8d'
+    );
+    expect(VERDANT_AQM_CAPABILITY_INVENTORY).toHaveLength(23);
+    expect(VERDANT_AQM_CAPABILITY_INVENTORY.map((c) => c.id)).toEqual(
+      Array.from({ length: 23 }, (_, i) => `AQ-${String(i + 1).padStart(2, '0')}`)
+    );
+    const flaggedIds = VERDANT_AQM_CAPABILITY_INVENTORY.filter(
+      (c) => c.inconsistencyFlagged
+    ).map((c) => c.id);
+    expect(flaggedIds).toEqual([
+      'AQ-03',
+      'AQ-04',
+      'AQ-05',
+      'AQ-06',
+      'AQ-07',
+      'AQ-08',
+      'AQ-09',
+      'AQ-10',
+      'AQ-11',
+      'AQ-12',
+      'AQ-13',
+      'AQ-14',
+      'AQ-15',
+      'AQ-16',
+    ]);
+    expect(VERDANT_AQM_EXPERIMENT_DEFINITIONS).toHaveLength(5);
+    expect(VERDANT_AQM_BENCHMARK_PLANS).toHaveLength(4);
   });
 
   it('guarantees every workflow stage resolves 1-to-1 to a canonical Windmill registry command and rejects injected commands/traversal', async () => {

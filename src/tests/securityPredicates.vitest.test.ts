@@ -11,6 +11,13 @@ import {
   INITIAL_VERIFICATION_SUITES,
 } from '../shared/data/seedFoundryData';
 import { REVIEWED_SOURCES_REGISTER } from '../shared/data/sourceComplianceRegister';
+import {
+  evaluateVerdantEvidenceClassTransition,
+  refuseVerdantQuantumExecutionThroughWindmill,
+  VERDANT_AQM_CAPABILITY_INVENTORY,
+  VERDANT_AQM_REPO_IDENTITY,
+  VERDANT_AQM_WINDMILL_BOUNDARY,
+} from '../shared/data/verdantAqmProgramData';
 import { sourceComplianceService } from '../shared/services/sourceComplianceService';
 import {
   foundrySyncService,
@@ -219,6 +226,7 @@ describe('UOR Foundry Security & Compliance Predicates (Vitest)', () => {
       'lexlean',
       'foundry',
       'hologram-live',
+      'verdant-aqm',
     ]);
     for (const src of REVIEWED_SOURCES_REGISTER) {
       expect(src.reviewedCommitSha).toMatch(/^[0-9a-f]{40}$/);
@@ -307,5 +315,81 @@ describe('UOR Foundry Security & Compliance Predicates (Vitest)', () => {
     if (!dispatchResult.ok) {
       expect(dispatchResult.diagnostic.code).toBe('SANDBOX_ISOLATED');
     }
+  });
+
+  it('enforces Verdant AQM Phase 1 evidence class non-promotion invariants and refuses quantum execution through Windmill', () => {
+    expect(VERDANT_AQM_REPO_IDENTITY.baselineCommitSha).toBe(
+      '14894d5ade9e6d8bb75d6be1efecaf0d27853a8d'
+    );
+    expect(
+      VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.quantumExecutionThroughWindmill
+    ).toBe(false);
+    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.compilerDispatchEnabled).toBe(
+      false
+    );
+    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.workflowExecutionEnabled).toBe(
+      false
+    );
+    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.lmStudioResourceBound).toBe(false);
+    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.triggersEnabled).toBe(false);
+    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.releaseAuthorityDelegated).toBe(
+      false
+    );
+
+    // 1. Automatic promotion is unconditionally forbidden
+    const aq21 = VERDANT_AQM_CAPABILITY_INVENTORY.find((c) => c.id === 'AQ-21')!;
+    const autoPromo = evaluateVerdantEvidenceClassTransition({
+      claimId: aq21.id,
+      currentClass: 'TESTED',
+      requestedClass: 'REPRODUCED',
+      isAutomaticPromotion: true,
+      utqcHonestyTier: aq21.utqcHonestyTier,
+      inconsistencyFlagged: aq21.inconsistencyFlagged,
+      hasCleanRoomReplayDigest: true,
+    });
+    expect(autoPromo.allowed).toBe(false);
+    expect(autoPromo.refusalCode).toBe('AUTO_PROMOTION_FORBIDDEN');
+    expect(autoPromo.resultingClass).toBe('TESTED');
+
+    // 2. Open-tier benchmark (AQ-18 / LEDGER-06) cannot be promoted to FORMALLY_VERIFIED
+    const aq18 = VERDANT_AQM_CAPABILITY_INVENTORY.find((c) => c.id === 'AQ-18')!;
+    const openPromo = evaluateVerdantEvidenceClassTransition({
+      claimId: aq18.id,
+      currentClass: 'TESTED',
+      requestedClass: 'FORMALLY_VERIFIED',
+      isAutomaticPromotion: false,
+      utqcHonestyTier: aq18.utqcHonestyTier,
+      inconsistencyFlagged: aq18.inconsistencyFlagged,
+      hasAuthenticatedLeanKernelReceipt: true,
+      hasHumanQualificationSignoff: true,
+    });
+    expect(openPromo.allowed).toBe(false);
+    expect(openPromo.refusalCode).toBe('OPEN_TIER_BENCHMARK_CANNOT_BE_PROOF');
+    expect(openPromo.reason).toContain('RefuseBenchMarkedAsProof');
+
+    // 3. Flagged inconsistency (AQ-07) blocks promotion to FORMALLY_VERIFIED
+    const aq07 = VERDANT_AQM_CAPABILITY_INVENTORY.find((c) => c.id === 'AQ-07')!;
+    const flaggedPromo = evaluateVerdantEvidenceClassTransition({
+      claimId: aq07.id,
+      currentClass: 'TESTED',
+      requestedClass: 'FORMALLY_VERIFIED',
+      isAutomaticPromotion: false,
+      utqcHonestyTier: aq07.utqcHonestyTier,
+      inconsistencyFlagged: aq07.inconsistencyFlagged,
+      hasAuthenticatedLeanKernelReceipt: true,
+      hasHumanQualificationSignoff: true,
+    });
+    expect(flaggedPromo.allowed).toBe(false);
+    expect(flaggedPromo.refusalCode).toBe('INCONSISTENCY_FLAGGED_BLOCKS_PROMOTION');
+
+    // 4. Windmill quantum execution dispatch fails closed
+    const refusal = refuseVerdantQuantumExecutionThroughWindmill({
+      operation: 'f/uor_foundry/verdant_run_qiskit',
+      substrate: 'StabilizerTableau',
+      workspace: 'uor-offline-foundry',
+    });
+    expect(refusal.ok).toBe(false);
+    expect(refusal.sideEffectsExecuted).toBe(false);
+    expect(refusal.code).toBe('QUANTUM_EXECUTION_DISABLED_PHASE1');
   });
 });

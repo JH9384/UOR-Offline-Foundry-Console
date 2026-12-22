@@ -45,6 +45,8 @@
 - **`afflom/UORust` (`5868afe38012d647be00ad948949b1e384b87211`, `MIT OR Apache-2.0`, `CANDIDATE`)**: Guides `EXISTING_RUST` Cargo projection (`model/routes.toml`), typed `UorustError` span refusals, and fail-closed fixed-registry Windmill contracts; arbitrary Cargo execution in-browser is disabled and Cargo builds never equate to Prism verification.
 - **`afflom/rule30` (`e3be477fded263029479127363f7fb6a3597e7d4`, `MIT`, `REFERENCE ONLY`)**: Guides the `Formal Research Project` template frontier register and `{propext, Quot.sound}` constructivity framing; Prize Problem 1 (`problem1`) and `aperiodic-compensation` remain explicitly open.
 - **`afflom/stitch` (`1607d53dfc5a34324f8102123d166d727cc66634`, `MIT`, `REFERENCE ONLY`)**: Contributes full SHA-256 commitments, byte lengths, and `DETERMINISTIC_PURE_STATE_ONLY` checkpoint hashes; P2P transport, public relays, WebRTC ICE, DNS, and BGP features are explicitly excluded.
+- **`afflom/verdant-aqm` (`14894d5ade9e6d8bb75d6be1efecaf0d27853a8d`, `Apache-2.0`, `CANDIDATE`)**: Independent hybrid quantum engine (`v0.3.0`) governed under Phase 1 of the UOR × Verdant AQM Product Program (`proj-verdant-aqm`). Preserves explicit `AQ-03`..`AQ-16` ID-description inconsistency flags, enforces `TESTED` / `REPRODUCED` / `FORMALLY_VERIFIED` / `NOT_VERIFIED` non-promotion rules, and forbids quantum execution through Windmill (`quantumExecutionThroughWindmill: false`).
 
-See [`MAC_STUDIO_QUALIFICATION.md`](./MAC_STUDIO_QUALIFICATION.md) for local toolchain setup, offline lock closure, and the 8-step Mac Studio qualification procedure.
+See [`MAC_STUDIO_QUALIFICATION.md`](./MAC_STUDIO_QUALIFICATION.md) for local toolchain setup, offline lock closure, and the 8-step Mac Studio qualification procedure, and [`VERDANT_AQM_PHASE1.md`](./VERDANT_AQM_PHASE1.md) for the Phase 1 UOR × Verdant AQM operating and acceptance specification.
+
 

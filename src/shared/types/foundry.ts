@@ -159,6 +159,7 @@ export type EngineeringComponentId =
   | 'uor-framework-ontology'
   | 'prism-stdlib'
   | 'uorust-translator'
+  | 'verdant-aqm-engine'
   | 'forge-kernel'
   | 'hologram-forge-core';
 
@@ -245,7 +246,8 @@ export type ReviewedSourceId =
   | 'prismpm'
   | 'lexlean'
   | 'foundry'
-  | 'hologram-live';
+  | 'hologram-live'
+  | 'verdant-aqm';
 
 export type SourceIntegrationStatus =
   | 'REFERENCE ONLY'
@@ -1107,6 +1109,71 @@ export interface FoundrySourcePackageManifest {
   files: FoundrySourcePackageFileEntry[];
   packageDigestSha256: string;
   securityDisclaimer: string;
+}
+
+export type VerdantEvidenceClass =
+  | 'TESTED'
+  | 'REPRODUCED'
+  | 'FORMALLY_VERIFIED'
+  | 'NOT_VERIFIED';
+
+export type VerdantUtqcHonestyTier = 'some-true' | 'build' | 'open';
+
+export type VerdantSubstrateKind =
+  | 'CyclotomicExact'
+  | 'ExactSparseContinuum'
+  | 'StabilizerTableau'
+  | 'ExactMps'
+  | 'AtlasHolospace'
+  | 'TopologicalSurfaceCode'
+  | 'CodedSlmAndCustody'
+  | 'QiskitCompatibilityAndAdvantage';
+
+export interface VerdantCapabilityClaimRecord {
+  id: string;
+  formalLeanTheoremName: string;
+  substrate: VerdantSubstrateKind;
+  utqcHonestyTier: VerdantUtqcHonestyTier;
+  evidenceClass: VerdantEvidenceClass;
+  canonicalModelIdsTomlDescription: string;
+  docsAndConformanceSurfaceDescription: string;
+  bddFeatureScenarioRef: string;
+  wasmKernelVectorStatus: string;
+  inconsistencyFlagged: boolean;
+  inconsistencySeverity: 'NONE' | 'ID_DESCRIPTION_COLLISION' | 'WIRE_TAG_DRIFT' | 'VECTOR_OMISSION';
+  inconsistencySummary?: string;
+  conflictingSources?: string[];
+  nonPromotionRule: string;
+}
+
+export interface VerdantExperimentDefinition {
+  id: string;
+  title: string;
+  substrate: VerdantSubstrateKind;
+  linkedCapabilityIds: string[];
+  linkedQualityMeasureIds: string[];
+  linkedLedgerRowIds: string[];
+  circuitOrInputSpec: string;
+  verificationOracle: string;
+  currentEvidenceClass: VerdantEvidenceClass;
+  utqcTier: VerdantUtqcHonestyTier;
+  windmillExecutionPermitted: false;
+  promotionBlocker: string;
+}
+
+export interface VerdantBenchmarkPlanRecord {
+  id: string;
+  title: string;
+  targetScale: string;
+  substrateRoute: string;
+  complexityClaim: string;
+  pinnedBaselineMetric: string;
+  linkedCapabilityIds: string[];
+  linkedLedgerRowId: string;
+  utqcHonestyTier: VerdantUtqcHonestyTier;
+  evidenceClass: VerdantEvidenceClass;
+  honestyGateRule: string;
+  executionStatus: 'PLANNED_OFFLINE_ONLY' | 'PINNED_REFERENCE_RECORD';
 }
 
 

@@ -7,6 +7,7 @@ import {
   WorkflowRun,
 } from '../../types/foundry';
 import { StatusTag } from '../StatusTag';
+import { VerdantAqmProgramPanel } from '../studio/VerdantAqmProgramPanel';
 
 interface ProjectsViewProps {
   projects: ProjectRecord[];
@@ -73,6 +74,7 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
               { id: 'all', label: 'All Families' },
               { id: 'application', label: 'Application' },
               { id: 'formal-verification', label: 'Formal Verification' },
+              { id: 'scientific-computation', label: 'Scientific Computation' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -269,6 +271,10 @@ export const ProjectsView: React.FC<ProjectsViewProps> = ({
           </section>
         )}
       </div>
+
+      {/* Phase 1 UOR × Verdant AQM Product Program Dashboard */}
+      <VerdantAqmProgramPanel />
     </div>
   );
 };
+

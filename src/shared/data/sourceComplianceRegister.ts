@@ -583,4 +583,130 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
     openIssuesAndBlockers: ['Live `hologram` worker runner NOT CONNECTED.'],
     integrationStatus: 'CANDIDATE',
   },
+  {
+    id: 'verdant-aqm',
+    name: 'Verdant AQM (Algebraic Quantum Substrates & Qiskit V2 Engine)',
+    owner: 'afflom',
+    canonicalUrl: 'https://github.com/afflom/verdant-aqm',
+    reviewedCommitSha: '14894d5ade9e6d8bb75d6be1efecaf0d27853a8d',
+    reviewedCommitDate: '2026-11-17T12:55:39Z',
+    relevantPaths: [
+      'README.md',
+      'CONFORMANCE.md',
+      'upstream.toml',
+      'model/ids.toml',
+      'model/ledger.toml',
+      'model/measures.toml',
+      'model/content.json',
+      'app/prismpm.toml',
+      'app/lexlean.toml',
+      'app/src/Features.lex.tex',
+      'features/suites/aqm.feature',
+      'features/targets/advantage.feature',
+      'src/aqm/prismKernel.ts',
+      'src/aqm/devrelGuides.ts',
+      'docs/index.md',
+    ],
+    licenseSpdx: 'Apache-2.0',
+    attributionNotice:
+      'Apache-2.0 License (`Cargo.toml` & `app/prismpm.toml` v0.3.0; upstream references `Qiskit/qiskit@c68ee295b6fa403c67216eeb0f0fbbe12cc98b28` and `afflom/prism-devrel@ace153e37c7c29646f3efa6e273c3c4f8c9fb8bc` in `upstream.toml`).',
+    documentedCapabilities: [
+      'Five algebraic quantum simulation substrates (`CyclotomicExact` Z[zeta_8]/(sqrt(2))^k, `ExactSparseContinuum`, 64-bit word-packed `StabilizerTableau`, `ExactMps` Galois-norm RREF tensor train, and `AtlasHolospace` 96-class pointed MTC & SkWeaver) plus `[[d^2, 1, d]]` rotated surface code QEC.',
+      'Qiskit V2 compatibility layer (`BackendV2`, `Target`, `SamplerV2`, `EstimatorV2`, `PassManager`, `SabreLayout`, OpenQASM 2.0/3.0) and 24-vector reference oracle (`AQ-17`, `AQ-21`).',
+      'UTQC Row-Honesty ledger (`some-true`, `build`, `open` in `model/ledger.toml` `LEDGER-01..08`) and ISO/IEC 25010 quality measures (`QM-01..10` in `model/measures.toml`).',
+    ],
+    intendedUorUse:
+      'Preserve Verdant AQM as an independent quantum engine while using UOR Offline Foundry as the Phase 1 control, qualification, claim-inventory, and release-governance plane (read-only Windmill boundary; zero quantum execution through Windmill).',
+    verificationMechanisms: [
+      '`just vv` (`cargo xtask check-model`, `scripts/check_no_choice.py`, `lexlean verify`, `prismpm verify`, `cargo test --workspace --locked`, `npm test`, `npm run build`).',
+      'UTQC Row-Honesty gate (`HonestyVerdict::RefuseBenchMarkedAsProof`) refusing promotion of `open`-tier benchmarks (`LEDGER-06` / `AQ-18`) to `some-true` (`FORMALLY_VERIFIED`).',
+    ],
+    claimOrAcceptanceIds: [
+      'AQ-01',
+      'AQ-02',
+      'AQ-03',
+      'AQ-04',
+      'AQ-05',
+      'AQ-06',
+      'AQ-07',
+      'AQ-08',
+      'AQ-09',
+      'AQ-10',
+      'AQ-11',
+      'AQ-12',
+      'AQ-13',
+      'AQ-14',
+      'AQ-15',
+      'AQ-16',
+      'AQ-17',
+      'AQ-18',
+      'AQ-19',
+      'AQ-20',
+      'AQ-21',
+      'AQ-22',
+      'AQ-23',
+      'LEDGER-01..08',
+      'QM-01..10',
+    ],
+    claims: [
+      {
+        id: 'AQ-01, AQ-02, AQ-19, AQ-21, AQ-22, AQ-23',
+        state: 'tested',
+        statement:
+          'Consistent AQ-ID claims across model/ids.toml, Features.lex.tex, CONFORMANCE.md, and Qiskit V2 24-vector oracle tests.',
+        mechanism:
+          'Upstream unit/BDD suites (`features/suites/aqm.feature`) and `.lex.tex` specifications; held at `NOT_VERIFIED` in UOR Foundry until local Mac Studio `leanchecker` replay.',
+        limitationOrBlocker:
+          '`TESTED` / `REPRODUCED` never auto-promote to `FORMALLY_VERIFIED` without authenticated local Lean 4.32.1 kernel receipts.',
+      },
+      {
+        id: 'AQ-03..AQ-16 (14 Flagged Inconsistencies)',
+        state: 'blocked',
+        statement:
+          '14 capability IDs (`AQ-03` through `AQ-16`) exhibit concrete ID-description collisions, `#vdnt=` vs `#uorc=` wire-tag drift (`AQ-07` vs `AQ-22`), or acceptance-vector omissions (`AQ-03`, `AQ-10`, `AQ-15`) across `model/ids.toml`, `CONFORMANCE.md`, `docs/index.md`, `model/measures.toml`, and `src/aqm/prismKernel.ts`.',
+        mechanism:
+          'UOR Foundry Phase 1 cross-file register audit (explicitly flagged, never silently repaired).',
+        limitationOrBlocker:
+          'BLOCKED from formal qualification until upstream `afflom/verdant-aqm` reconciles `model/ids.toml` with `CONFORMANCE.md`, `docs/index.md`, and `model/measures.toml`.',
+      },
+      {
+        id: 'AQ-18 & LEDGER-06 (Quantum Advantage Benchmarks)',
+        state: 'observed',
+        statement:
+          '1,024-qubit Clifford GHZ, 128-qubit TFIM Trotter, d=9 surface code, and Dual WebGL2 / 16x16 tile rasterizer latency benchmarks.',
+        mechanism:
+          '`model/ledger.toml` `LEDGER-06` (`tier = "open"`) and `HonestyVerdict::RefuseBenchMarkedAsProof`.',
+        limitationOrBlocker:
+          'Explicitly classified `open`: empirical benchmarks cannot be promoted to `FORMALLY_VERIFIED` (`some-true`).',
+      },
+      {
+        id: 'windmill-quantum-execution',
+        state: 'blocked',
+        statement:
+          'Dispatching quantum circuit execution, compiler runs, or Qiskit jobs through Windmill (`uor-offline-foundry`).',
+        mechanism:
+          'Phase 1 read-only integration boundary (`VERDANT_AQM_WINDMILL_BOUNDARY`).',
+        limitationOrBlocker:
+          'Strictly DISABLED in Phase 1; Windmill integration is limited to read-only health/job inspection and non-executing intake validation.',
+      },
+    ],
+    testEvidenceAndLimitations: [
+      '14 ID-description inconsistencies (`AQ-03`..`AQ-16`) detected between `model/ids.toml` / `Features.lex.tex` and `CONFORMANCE.md` / `docs/index.md` / `measures.toml`.',
+      '`model/ledger.toml` `LEDGER-01` pins the empty-string SHA-256 (`e3b0c442...`) and `LEDGER-02..08` use sequential hex placeholders rather than computed artifact digests.',
+      '`upstream.toml` pins `afflom/prism-devrel` at `ace153e37c7c29646f3efa6e273c3c4f8c9fb8bc`, which differs from Foundry root pin `8af99e96f6bd9f5865721171e582d8df6ad53166`.',
+    ],
+    securityAndQualityRequirements: [
+      'Preserve Verdant AQM as an independent quantum engine and UOR Foundry as the control, qualification, and governance plane.',
+      'Enforce explicit `TESTED` / `REPRODUCED` / `FORMALLY_VERIFIED` / `NOT_VERIFIED` evidence classes with zero automatic promotion.',
+      'Keep `WINDMILL_TOKEN` server-side only and keep quantum execution through Windmill, compiler dispatch, LM Studio, triggers, and release authority strictly disabled.',
+    ],
+    dependenciesAndOfflineAvailability: [
+      'Rust >= 1.95, Node >= 22, Lean 4.32.1 (`leanchecker`), `lexlean` 0.4.0, `prismpm` 0.5.0, Python 3 (`scripts/check_no_choice.py`), and pinned `Qiskit/qiskit@c68ee295b6fa403c67216eeb0f0fbbe12cc98b28` oracle vectors.',
+    ],
+    openIssuesAndBlockers: [
+      'Upstream `AQ-03`..`AQ-16` ID-description inconsistencies across `model/ids.toml`, `CONFORMANCE.md`, `docs/index.md`, and `model/measures.toml` require Phase 2 reconciliation.',
+      'Local Mac Studio `just vv` (`leanchecker` + `prismpm verify` + `hologram verify`) receipt is NOT VERIFIED in browser preview.',
+    ],
+    integrationStatus: 'CANDIDATE',
+  },
 ];

@@ -391,4 +391,39 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
       'Source Review & Compliance register (status: CANDIDATE).',
     ],
   },
+  {
+    id: 'verdant-aqm',
+    name: 'verdant-aqm',
+    owner: 'afflom',
+    canonicalUrl: 'https://github.com/afflom/verdant-aqm',
+    role: 'Independent Algebraic Quantum Substrates & Qiskit V2 Engine (Commit 14894d5ade9e6d8bb75d6be1efecaf0d27853a8d, v0.3.0)',
+    epistemicCondition: 'DOCUMENTED',
+    accessVerified: true,
+    observedCapabilities: [
+      'Apache-2.0 license; version 0.3.0 (`Cargo.toml` rust-version = 1.95, `app/prismpm.toml`, `app/lexlean.toml` Lean 4.32.1).',
+      'Implements 5 algebraic quantum substrates (`CyclotomicExact`, `ExactSparseContinuum`, `StabilizerTableau`, `ExactMps`, `AtlasHolospace`), rotated surface code QEC (`[[d^2, 1, d]]`), and Qiskit V2 compatibility (`BackendV2`, `SamplerV2`, `EstimatorV2`, 24-vector oracle).',
+      'Defines `AQ-01`..`AQ-23` in `model/ids.toml` & `app/src/Features.lex.tex`, `LEDGER-01..08` in `model/ledger.toml`, and `QM-01..10` in `model/measures.toml`.',
+    ],
+    documentedInterfaces: [
+      'model/ids.toml, model/ledger.toml, model/measures.toml, CONFORMANCE.md, app/src/Features.lex.tex',
+      'CLI: just vv (cargo xtask check-model, scripts/check_no_choice.py, lexlean verify, prismpm verify, cargo test --workspace --locked, npm test)',
+    ],
+    existingTemplatesOrWorkflows: [
+      'features/suites/aqm.feature & features/targets/advantage.feature BDD suites + 24-vector Qiskit V2 reference oracle.',
+    ],
+    dependencies: [
+      'Rust >= 1.95, Node >= 22, Lean 4.32.1, lexlean 0.4.0, prismpm 0.5.0, Qiskit/qiskit@c68ee295b6fa403c67216eeb0f0fbbe12cc98b28, afflom/prism-devrel@ace153e37c7c29646f3efa6e273c3c4f8c9fb8bc.',
+    ],
+    verificationMechanisms: [
+      'Lean 4.32.1 kernel + leanchecker + scripts/check_no_choice.py axiom audit; UTQC Row-Honesty gate (HonestyVerdict::RefuseBenchMarkedAsProof).',
+    ],
+    missingOrUnclear: [
+      '14 capability IDs (AQ-03..AQ-16) exhibit ID-description collisions, #vdnt= vs #uorc= wire-tag drift, or acceptance-vector omissions across model/ids.toml, CONFORMANCE.md, docs/index.md, and model/measures.toml (explicitly flagged in UOR Foundry Phase 1).',
+      'Quantum execution through Windmill is strictly disabled in Phase 1 (read-only boundary only).',
+    ],
+    consoleIntegrationPoints: [
+      'UOR × Verdant AQM Phase 1 Program Dashboard (Researcher View & Program Manager View).',
+      'Projects, Verification, Compliance, and Repository References (status: CANDIDATE).',
+    ],
+  },
 ];

@@ -1,11 +1,12 @@
 import React from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { IntakeModal } from '../shared/components/IntakeModal';
 import { Sidebar } from '../shared/components/Sidebar';
 import { TopBar } from '../shared/components/TopBar';
 import { JobRegistryPanel } from '../shared/components/studio/JobRegistryPanel';
 import { SourceCompliancePanel } from '../shared/components/studio/SourceCompliancePanel';
+import { VerdantAqmProgramPanel } from '../shared/components/studio/VerdantAqmProgramPanel';
 import { WorkspaceTopBar } from '../shared/components/studio/WorkspaceTopBar';
 import { ConnectionsView } from '../shared/components/views/ConnectionsView';
 import { OverviewView } from '../shared/components/views/OverviewView';
@@ -128,9 +129,9 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
     fireEvent.click(screen.getByRole('button', { name: /Submit & Launch Simulated Workflow/i }));
 
-    // Wait microtask tick for async submit handler
-    await new Promise((r) => setTimeout(r, 10));
-    expect(onSubmit).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
     const payload = onSubmit.mock.calls[0][0];
     expect(payload.templateOriginId).toBe('rust-workspace-model');
     expect(payload.componentId).toBe('uorust-translator');
@@ -287,10 +288,9 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
     );
 
     fireEvent.click(screen.getByTestId('job-registry-refresh-btn'));
-    await new Promise((r) => setTimeout(r, 20));
-
-    // After live fetch succeeds, indicator transitions to LIVE and displays real results
-    expect(screen.getByTestId('job-registry-mode-indicator').textContent).toBe('LIVE');
+    await waitFor(() => {
+      expect(screen.getByTestId('job-registry-mode-indicator').textContent).toBe('LIVE');
+    });
     expect(
       screen.getByTestId('job-registry-result-wm-job-verified-103').textContent
     ).toContain('"stage":"VERIFY"');
@@ -562,24 +562,24 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
     // Probe button uses real authenticated local read-only health check, not simulation-only probe
     fireEvent.click(screen.getByTestId('check-adapter-status-btn'));
-    await new Promise((r) => setTimeout(r, 20));
-    expect(screen.getByTestId('connections-probe-banner').textContent).toContain(
+    const probeBanner = await screen.findByTestId('connections-probe-banner');
+    expect(probeBanner.textContent).toContain(
       'LOCAL READ-ONLY CONNECTED'
     );
-    expect(screen.getByTestId('connections-probe-banner').textContent).toContain(
+    expect(probeBanner.textContent).toContain(
       'Workflow dispatch: DISABLED'
     );
 
     // Completed administrative jobs are NOT promoted to BUILT or VERIFIED
     fireEvent.click(screen.getByTestId('fetch-recent-jobs-btn'));
-    await new Promise((r) => setTimeout(r, 20));
+    const smokeRow = await screen.findByTestId('recent-job-row-wm-admin-smoke-001');
     expect(screen.getByTestId('recent-jobs-running-count').textContent).toBe('0');
     expect(screen.getByTestId('recent-jobs-built-count').textContent).toBe('0');
     expect(screen.getByTestId('recent-jobs-verified-count').textContent).toBe('0');
-    expect(screen.getByTestId('recent-job-row-wm-admin-smoke-001').textContent).toContain(
+    expect(smokeRow.textContent).toContain(
       'COMPLETED'
     );
-    expect(screen.getByTestId('recent-job-row-wm-admin-smoke-001').textContent).toContain(
+    expect(smokeRow.textContent).toContain(
       'BLOCKED'
     );
     expect(
@@ -758,11 +758,11 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
     );
 
     fireEvent.click(screen.getByTestId('check-adapter-status-btn'));
-    await new Promise((r) => setTimeout(r, 20));
-    expect(screen.getByTestId('connections-probe-banner').textContent).toContain(
+    const deniedProbeBanner = await screen.findByTestId('connections-probe-banner');
+    expect(deniedProbeBanner.textContent).toContain(
       'PERMISSION_DENIED_OR_UNAUTHENTICATED'
     );
-    expect(screen.getByTestId('connections-probe-banner').textContent).toContain(
+    expect(deniedProbeBanner.textContent).toContain(
       'HTTP 403 Forbidden'
     );
   });
@@ -827,7 +827,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
     // Click Validate Intake Locally with empty form -> REJECTED with field-level errors
     fireEvent.click(validateLocallyBtn);
-    await new Promise((r) => setTimeout(r, 20));
+    await screen.findByTestId('local-intake-validation-panel');
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(screen.getByTestId('local-intake-validation-panel')).toBeTruthy();
@@ -851,7 +851,11 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
     capturedInputs = [];
     fireEvent.click(validateLocallyBtn);
-    await new Promise((r) => setTimeout(r, 20));
+    await waitFor(() => {
+      expect(
+        screen.getByTestId('local-intake-validation-badge').textContent
+      ).toContain('LIVE VALIDATION');
+    });
 
     expect(onSubmit).not.toHaveBeenCalled();
     expect(capturedInputs).toHaveLength(1);
@@ -937,7 +941,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
       target: { value: 'Prism Calculator Offline Check' },
     });
     fireEvent.click(screen.getByTestId('validate-intake-locally-btn'));
-    await new Promise((r) => setTimeout(r, 20));
+    await screen.findByTestId('local-intake-validation-panel');
 
     expect(
       screen.getByTestId('local-intake-validation-badge').textContent
@@ -979,7 +983,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
       target: { value: 'Prism Calculator Demo Check' },
     });
     fireEvent.click(screen.getByTestId('validate-intake-locally-btn'));
-    await new Promise((r) => setTimeout(r, 20));
+    await screen.findByTestId('local-intake-validation-panel');
 
     expect(
       screen.getByTestId('local-intake-validation-badge').textContent
@@ -991,6 +995,60 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
       screen.getByTestId('local-intake-side-effects').textContent
     ).toContain('sideEffectsExecuted: false');
   });
+
+  it('renders VerdantAqmProgramPanel with pinned SHA 14894d5a, AQ-01..AQ-23 inconsistency flags, Researcher/Program Manager views, and fail-closed non-promotion & Windmill guards', async () => {
+    render(<VerdantAqmProgramPanel />);
+
+    expect(screen.getByTestId('verdant-aqm-program-panel')).toBeTruthy();
+    expect(screen.getByTestId('verdant-pinned-commit-sha').textContent).toContain(
+      '14894d5ade9e6d8bb75d6be1efecaf0d27853a8d'
+    );
+    expect(screen.getByTestId('verdant-inconsistency-counter').textContent).toContain(
+      '14/23 AQ IDs Flagged'
+    );
+
+    // Researcher view is active by default and displays AQ-01..AQ-23 capability table, experiments, and benchmarks
+    expect(screen.getByTestId('verdant-researcher-view')).toBeTruthy();
+    expect(screen.getByTestId('verdant-claim-row-AQ-01')).toBeTruthy();
+    expect(screen.getByTestId('verdant-claim-row-AQ-07')).toBeTruthy();
+    expect(screen.getByTestId('verdant-claim-row-AQ-23')).toBeTruthy();
+    expect(screen.getByTestId('verdant-inconsistency-flag-AQ-07').textContent).toContain(
+      'WIRE_TAG_DRIFT'
+    );
+    expect(screen.getByTestId('verdant-experiment-EXP-AQM-01')).toBeTruthy();
+    expect(screen.getByTestId('verdant-benchmark-BENCH-AQM-10M-STREAMING-BELL')).toBeTruthy();
+
+    // Verify non-promotion guard when unchecking automatic promotion on AQ-18 (open tier)
+    expect(screen.getByTestId('verdant-promotion-verdict').textContent).toContain(
+      'AUTO_PROMOTION_FORBIDDEN'
+    );
+    fireEvent.click(screen.getByTestId('verdant-promotion-auto-checkbox'));
+    expect(screen.getByTestId('verdant-promotion-verdict').textContent).toContain(
+      'OPEN_TIER_BENCHMARK_CANNOT_BE_PROOF'
+    );
+
+    // Filter to flagged inconsistencies only (14 flagged IDs AQ-03..AQ-16)
+    fireEvent.click(screen.getByTestId('verdant-filter-flagged'));
+    expect(screen.queryByTestId('verdant-claim-row-AQ-01')).toBeNull();
+    expect(screen.getByTestId('verdant-claim-row-AQ-03')).toBeTruthy();
+    expect(screen.getByTestId('verdant-claim-row-AQ-16')).toBeTruthy();
+
+    // Switch to Program Manager view and verify roadmap, upstream pins, and Windmill refusal
+    fireEvent.click(screen.getByTestId('verdant-view-program-manager-btn'));
+    expect(screen.getByTestId('verdant-program-manager-view')).toBeTruthy();
+    expect(screen.getByTestId('verdant-roadmap-PHASE_1')).toBeTruthy();
+    expect(screen.getByTestId('verdant-windmill-boundary-card').textContent).toContain(
+      'quantumExecutionThroughWindmill: false'
+    );
+    expect(screen.getAllByText(/c68ee295b6fa/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/ace153e37c7c/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByTestId('verdant-test-windmill-refusal-btn'));
+    const refusalBanner = await screen.findByTestId('verdant-windmill-refusal-banner');
+    expect(refusalBanner.textContent).toContain('QUANTUM_EXECUTION_DISABLED_PHASE1');
+    expect(refusalBanner.textContent).toContain('sideEffectsExecuted: false');
+  });
 });
+
 
 

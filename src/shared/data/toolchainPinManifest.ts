@@ -176,6 +176,23 @@ export const PINNED_REPOSITORY_MANIFEST: readonly PinnedRepositoryEntry[] = [
       'Deterministic pure-state replay hashes (P2P excluded)',
     ],
   },
+  {
+    sourceId: 'verdant-aqm',
+    repository: 'afflom/verdant-aqm',
+    canonicalUrl: 'https://github.com/afflom/verdant-aqm',
+    pinnedCommitSha: '14894d5ade9e6d8bb75d6be1efecaf0d27853a8d',
+    shortSha: '14894d5a',
+    pinnedDateUtc: '2026-11-17T12:55:39Z',
+    licenseSpdx: 'Apache-2.0',
+    originNote:
+      'Independent algebraic quantum substrate & Qiskit V2 engine (v0.3.0, rust-version 1.95, Lean 4.32.1) with AQ-01..AQ-23 register, LEDGER-01..08, and QM-01..10.',
+    producedContracts: [
+      'model/ids.toml (AQ-01..AQ-23 capability register; AQ-03..AQ-16 inconsistencies flagged)',
+      'app/src/Features.lex.tex & VerdantAqm.holo v4 (hologram:guest/core-wasm@1)',
+      'Qiskit BackendV2 / SamplerV2 / EstimatorV2 & 24-vector reference oracle (Qiskit@c68ee295)',
+      'UTQC Row-Honesty ledger (some-true | build | open) & UORC-SHA256-CHAIN-v1 (#uorc=)',
+    ],
+  },
 ] as const;
 
 export const CANONICAL_TOOLCHAIN_PIN_MAP: Record<ReviewedSourceId, string> = Object.fromEntries(

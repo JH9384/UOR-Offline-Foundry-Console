@@ -23,6 +23,16 @@ function inferProjectSourcePins(project: ProjectRecord): ProjectSourcePin[] {
     role,
   });
 
+  if (project.componentId === 'verdant-aqm-engine') {
+    return [
+      pin('verdant-aqm', 'Independent algebraic quantum substrate & Qiskit V2 engine (AQ-01..AQ-23)'),
+      pin('prismpm', 'Closed-model check/build/verify orchestrator & VerdantAqm.holo v4 packager'),
+      pin('lexlean', 'Controlled-language Lean 4.32.1 kernel verification & #print axioms audit'),
+      pin('hologram-live', 'Import-free Core-Wasm guest inspect/verify/plan/run acceptance host'),
+      pin('stitch', '2-of-3 XOR parity custody & UORC-SHA256-CHAIN-v1 commitment semantics'),
+    ];
+  }
+
   if (project.componentId === 'uorust-translator') {
     return [
       pin('uorust', 'Primary Cargo workspace -> Prism/LexLean translation contract'),
@@ -143,6 +153,7 @@ export class SourceComplianceService {
     const usesPrismDevrel = sourceIds.includes('prism-devrel');
     const usesStitch = sourceIds.includes('stitch');
     const usesUorust = sourceIds.includes('uorust');
+    const usesVerdantAqm = sourceIds.includes('verdant-aqm');
 
     const lexleanSuite = findAuthenticatedVerifierSuite({
       verifications,
@@ -174,6 +185,7 @@ export class SourceComplianceService {
     const stitchSrc = byId.get('stitch')!;
     const uorustSrc = byId.get('uorust')!;
     const prismpmSrc = byId.get('prismpm')!;
+    const verdantAqmSrc = byId.get('verdant-aqm')!;
 
     const requirements: ProjectComplianceRequirement[] = [
       {
@@ -325,6 +337,28 @@ export class SourceComplianceService {
         statusLabel: !usesUorust ? 'NOT APPLICABLE' : 'BLOCKED',
         gapReason: usesUorust
           ? 'Live `cargo metadata` / `uorust` Windmill runnable (`f/uor_foundry/uorust_model_workspace`) is NOT CONNECTED and UE-03/UE-06 refusals remain blocked in browser preview.'
+          : undefined,
+      },
+      {
+        id: 'REQ-VERDANT-AQM-REGISTER-INTEGRITY',
+        sourceId: 'verdant-aqm',
+        acceptanceId: 'verdant-aqm:AQ-01..AQ-23 & LEDGER-01..08',
+        sourceUrl: verdantAqmSrc.canonicalUrl,
+        pinnedRevision: verdantAqmSrc.reviewedCommitSha,
+        title: 'Verdant AQM AQ-01..AQ-23 Register Reconciliation & Non-Promoting Evidence Gate (AQ-03..AQ-16 Flagged)',
+        applicable: usesVerdantAqm,
+        applicabilityRationale: usesVerdantAqm
+          ? `Applicable: project "${project.name}" qualifies the independent Verdant AQM quantum substrate & Qiskit V2 engine.`
+          : 'Not applicable: project does not target Verdant AQM quantum substrates.',
+        applicableVerifier: 'just vv (cargo xtask check-model + lexlean verify + check_no_choice.py + Qiskit V2 oracle)',
+        executionIdentity: 'VERDANT_PHASE1_READONLY_AUDIT',
+        evidenceRecord:
+          'verdant-aqm@14894d5a: 14 ID-description inconsistencies flagged (AQ-03..AQ-16); LEDGER-06 open-tier non-promotion enforced',
+        evaluationResult: usesVerdantAqm ? 'BLOCKED' : 'NOT APPLICABLE',
+        satisfied: false,
+        statusLabel: !usesVerdantAqm ? 'NOT APPLICABLE' : 'BLOCKED',
+        gapReason: usesVerdantAqm
+          ? '14 upstream AQ-03..AQ-16 ID-description inconsistencies across model/ids.toml, CONFORMANCE.md, docs/index.md, and model/measures.toml are explicitly flagged and block formal qualification until reconciled.'
           : undefined,
       },
       {

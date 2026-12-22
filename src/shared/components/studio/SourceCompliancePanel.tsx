@@ -22,6 +22,7 @@ import {
   VerificationSuiteRecord,
 } from '../../types/foundry';
 import { StatusTag } from '../StatusTag';
+import { VerdantAqmProgramPanel } from './VerdantAqmProgramPanel';
 
 interface SourceCompliancePanelProps {
   project: ProjectRecord;
@@ -336,6 +337,11 @@ export const SourceCompliancePanel: React.FC<SourceCompliancePanelProps> = ({
         )}
       </section>
 
+      {/* Verdant AQM Phase 1 Program Panel when inspecting verdant-aqm project or source */}
+      {(project.componentId === 'verdant-aqm-engine' || sourceFilter === 'verdant-aqm') && (
+        <VerdantAqmProgramPanel />
+      )}
+
       {/* Full UOR Source Review & Compliance Register */}
       <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
@@ -344,7 +350,7 @@ export const SourceCompliancePanel: React.FC<SourceCompliancePanelProps> = ({
               UOR Source Review &amp; Compliance Register
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Commit-pinned inspection of all 8 authoritative UOR / Prism / Hologram repositories preserving exact claim states, licenses, and open blockers.
+              Commit-pinned inspection of all 9 authoritative UOR / Prism / Hologram / Verdant repositories preserving exact claim states, licenses, and open blockers.
             </p>
           </div>
 
@@ -360,6 +366,7 @@ export const SourceCompliancePanel: React.FC<SourceCompliancePanelProps> = ({
                 { id: 'prism-devrel', label: 'prism-devrel' },
                 { id: 'stitch', label: 'stitch' },
                 { id: 'uorust', label: 'UORust' },
+                { id: 'verdant-aqm', label: 'verdant-aqm' },
               ] as const
             ).map((opt) => (
               <button
