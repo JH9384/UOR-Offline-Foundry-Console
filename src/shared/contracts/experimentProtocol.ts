@@ -1,5 +1,13 @@
 import { VERDANT_AQM_EXPERIMENT_DEFINITIONS } from '../data/verdantAqmProgramData.ts';
-import type { EvidenceReceipt, ReceiptValidationResult } from './evidenceProtocol.ts';
+import {
+  type AuthorityValidatedReceiptToken,
+  DEFAULT_EVIDENCE_POLICY_VERSION,
+  type EvidenceReceipt,
+  lookupAuthorityTokenSync,
+  type ReceiptValidationExpectation,
+  validateReceiptInAuthorityBoundary,
+  verifyAuthorityValidationToken,
+} from './evidenceProtocol.ts';
 import { authorizeProviderForOperation } from './foundryProviders.ts';
 import type { ResearchDynamicsDescriptor } from './researchDynamics.ts';
 
@@ -71,13 +79,16 @@ export interface ExperimentTransitionInput {
   record: UniversalExperimentRecord;
   targetState: ExperimentLifecycleState;
   executionProviderQualified?: boolean;
-  /** @deprecated Non-authoritative legacy flag — ignored without a validated receipt. */
+  /** @deprecated Non-authoritative legacy flag — ignored without an authority-issued token. */
   hasIndependentVerificationReceipt?: boolean;
-  /** @deprecated Non-authoritative legacy flag — ignored without a validated receipt. */
+  /** @deprecated Non-authoritative legacy flag — ignored without an authority-issued token. */
   hasCleanRoomReplayReceipt?: boolean;
-  /** Authoritative receipt validation evidence for REPRODUCED / QUALIFIED transitions. */
+  /** Authoritative receipt & opaque authority-issued validation token (caller booleans/plain objects are ignored). */
   receipt?: EvidenceReceipt;
-  receiptValidation?: ReceiptValidationResult;
+  authorityToken?: AuthorityValidatedReceiptToken;
+  /** Current revoked receipt IDs checked fail-closed. */
+  revokedReceiptIds?: ReadonlySet<string>;
+  policyVersion?: string;
   reason: string;
 }
 
@@ -160,14 +171,22 @@ export function evaluateExperimentTransition(
   }
 
   if (targetState === 'REPRODUCED') {
-    const v = input.receiptValidation;
+    const authRecord = lookupAuthorityTokenSync(input.authorityToken);
     const r = input.receipt;
+    const isRevoked =
+      !r ||
+      r.revocationState !== 'ACTIVE' ||
+      Boolean(input.revokedReceiptIds?.has(r.receiptId));
+    const expectedPolicy = input.policyVersion ?? DEFAULT_EVIDENCE_POLICY_VERSION;
     const validReplay =
-      Boolean(v?.valid) &&
-      Boolean(v?.authenticatedExternal) &&
-      r?.experimentId === record.experimentId &&
-      r?.evidenceClass === 'INDEPENDENT_REPLAY' &&
-      r?.revocationState === 'ACTIVE';
+      Boolean(authRecord) &&
+      !isRevoked &&
+      authRecord?.receiptId === r?.receiptId &&
+      authRecord?.experimentId === record.experimentId &&
+      authRecord?.subjectId === record.experimentId &&
+      authRecord?.policyVersion === expectedPolicy &&
+      authRecord?.authenticatedExternal === true &&
+      authRecord?.evidenceClass === 'INDEPENDENT_REPLAY';
     if (!validReplay) {
       return {
         allowed: false,
@@ -175,7 +194,7 @@ export function evaluateExperimentTransition(
         preservedEvidenceCount,
         refusalCode: 'REPRODUCTION_REQUIRES_CLEAN_ROOM_REPLAY',
         reason:
-          'REPRODUCED requires a validated, active, independently authenticated INDEPENDENT_REPLAY receipt bound to this experiment (caller booleans alone are rejected).',
+          'REPRODUCED requires an authority-issued token for an active, independently authenticated INDEPENDENT_REPLAY receipt bound to this experiment (caller booleans and plain validation objects are rejected).',
       };
     }
   }
@@ -190,15 +209,23 @@ export function evaluateExperimentTransition(
         reason: 'Deterministic local DEMO fixtures can never transition to QUALIFIED.',
       };
     }
-    const v = input.receiptValidation;
+    const authRecord = lookupAuthorityTokenSync(input.authorityToken);
     const r = input.receipt;
+    const isRevoked =
+      !r ||
+      r.revocationState !== 'ACTIVE' ||
+      Boolean(input.revokedReceiptIds?.has(r.receiptId));
+    const expectedPolicy = input.policyVersion ?? DEFAULT_EVIDENCE_POLICY_VERSION;
     const validQualification =
-      Boolean(v?.valid) &&
-      Boolean(v?.authenticatedExternal) &&
-      !v?.isSimulationOrBrowserLocal &&
-      r?.experimentId === record.experimentId &&
-      r?.revocationState === 'ACTIVE' &&
-      r?.issuerRole === 'verification_authority';
+      Boolean(authRecord) &&
+      !isRevoked &&
+      authRecord?.receiptId === r?.receiptId &&
+      authRecord?.experimentId === record.experimentId &&
+      authRecord?.subjectId === record.experimentId &&
+      authRecord?.policyVersion === expectedPolicy &&
+      authRecord?.authenticatedExternal === true &&
+      !authRecord?.isSimulationOrBrowserLocal &&
+      authRecord?.issuerRole === 'verification_authority';
     if (!validQualification) {
       return {
         allowed: false,
@@ -206,7 +233,7 @@ export function evaluateExperimentTransition(
         preservedEvidenceCount,
         refusalCode: 'QUALIFICATION_REQUIRES_INDEPENDENT_RECEIPT',
         reason:
-          'QUALIFIED requires a validated, active, independently authenticated receipt issued by a verification_authority provider (caller booleans alone are rejected).',
+          'QUALIFIED requires an authority-issued token for an active, independently authenticated receipt issued by a verification_authority provider (caller booleans and plain validation objects are rejected).',
       };
     }
   }
@@ -219,6 +246,74 @@ export function evaluateExperimentTransition(
       ? `Recorded non-destructive outcome "${targetState}" while preserving all ${preservedEvidenceCount} evidence record(s).`
       : `Transitioned "${record.state}" -> "${targetState}" (${input.reason}).`,
   };
+}
+
+/**
+ * Protected async experiment transition evaluator: validates the supplied
+ * EvidenceReceipt directly inside the evidence authority boundary, binds
+ * digest, subject, policy version, issuer identity, and current revocation
+ * state, and refuses any unauthenticated or stale receipt.
+ */
+export async function evaluateExperimentTransitionAuthorized(params: {
+  record: UniversalExperimentRecord;
+  targetState: ExperimentLifecycleState;
+  receipt?: EvidenceReceipt;
+  expectation?: ReceiptValidationExpectation;
+  reason: string;
+}): Promise<ExperimentTransitionDecision> {
+  const { record, targetState, receipt, expectation = {}, reason } = params;
+  if (!receipt || (targetState !== 'REPRODUCED' && targetState !== 'QUALIFIED')) {
+    return evaluateExperimentTransition({
+      record,
+      targetState,
+      revokedReceiptIds: expectation.revokedReceiptIds,
+      policyVersion: expectation.policyVersion,
+      reason,
+    });
+  }
+  const policyVersion = expectation.policyVersion ?? DEFAULT_EVIDENCE_POLICY_VERSION;
+  const { token } = await validateReceiptInAuthorityBoundary({
+    receipt,
+    subjectId: record.experimentId,
+    expectation: {
+      ...expectation,
+      experimentId: record.experimentId,
+      policyVersion,
+      requireAuthenticatedExternal: true,
+    },
+  });
+  if (token) {
+    const check = await verifyAuthorityValidationToken({
+      token,
+      receipt,
+      expectedSubjectId: record.experimentId,
+      expectedExperimentId: record.experimentId,
+      expectedPolicyVersion: policyVersion,
+      revokedReceiptIds: expectation.revokedReceiptIds,
+      nowIso: expectation.nowIso,
+    });
+    if (!check.ok) {
+      return {
+        allowed: false,
+        resultingState: record.state,
+        preservedEvidenceCount: record.evidence.length,
+        refusalCode:
+          targetState === 'REPRODUCED'
+            ? 'REPRODUCTION_REQUIRES_CLEAN_ROOM_REPLAY'
+            : 'QUALIFICATION_REQUIRES_INDEPENDENT_RECEIPT',
+        reason: check.reason,
+      };
+    }
+  }
+  return evaluateExperimentTransition({
+    record,
+    targetState,
+    receipt,
+    authorityToken: token,
+    revokedReceiptIds: expectation.revokedReceiptIds,
+    policyVersion,
+    reason,
+  });
 }
 
 export function buildDemoExperimentFixtures(): readonly UniversalExperimentRecord[] {

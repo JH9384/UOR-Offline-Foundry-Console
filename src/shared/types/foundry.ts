@@ -14,7 +14,8 @@ export type NavigationSectionId =
   | 'math-lab'
   | 'evidence-journal'
   | 'research-dynamics'
-  | 'composition-planner';
+  | 'composition-planner'
+  | 'math-maze';
 
 /**
  * Epistemic classification required across all console claims and integrations.

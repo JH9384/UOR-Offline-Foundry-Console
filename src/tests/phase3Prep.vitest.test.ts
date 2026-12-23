@@ -215,7 +215,7 @@ describe('Phase 3 Preparation — Canonicalization, Protected Trust Bindings & C
       proofReference: 'caller-boolean-only',
     };
 
-    const unbacked = verifyEvidenceBoundMorphismWitness({
+    const unbacked = await verifyEvidenceBoundMorphismWitness({
       source: FANO_PLANE_OBJECT_DESCRIPTOR,
       target,
       witness,
@@ -223,28 +223,35 @@ describe('Phase 3 Preparation — Canonicalization, Protected Trust Bindings & C
     expect(unbacked.equivalent).toBe(false);
     expect(unbacked.tier).toBe('DECLARED');
 
-    const qualDeclared = evaluateAuthenticatedMathQualification({
+    const qualDeclared = await evaluateAuthenticatedMathQualification({
       descriptor: FANO_PLANE_OBJECT_DESCRIPTOR,
     });
     expect(qualDeclared.tier).toBe('DECLARED');
 
     const signedReplay = await signReceiptHmac(
-      makeActiveReceipt({ evidenceClass: 'INDEPENDENT_REPLAY', replayLineage: { parentReceiptId: 'p0', replayIndex: 1, independentImplementation: true, implementationId: 'uor-fano-py-ref/v1.0.0' } }),
+      makeActiveReceipt({
+        evidenceClass: 'INDEPENDENT_REPLAY',
+        replayLineage: {
+          parentReceiptId: 'p0',
+          replayIndex: 1,
+          independentImplementation: true,
+          implementationId: 'uor-fano-py-ref/v1.0.0',
+        },
+      }),
       TEST_HMAC_SECRET,
       'k-test-1',
       '2026-12-22T00:00:00.000Z',
       { allowBrowserTestSymmetricSigning: true }
     );
-    const replayValidation = await validateEvidenceReceipt(signedReplay, {
-      requireAuthenticatedExternal: true,
-      resolveHmacKey: (id) => (id === 'k-test-1' ? TEST_HMAC_SECRET : undefined),
-    });
-    const backed = verifyEvidenceBoundMorphismWitness({
+    const backed = await verifyEvidenceBoundMorphismWitness({
       source: FANO_PLANE_OBJECT_DESCRIPTOR,
       target,
       witness,
       receipt: signedReplay,
-      receiptValidation: replayValidation,
+      expectation: {
+        requireAuthenticatedExternal: true,
+        resolveHmacKey: (id) => (id === 'k-test-1' ? TEST_HMAC_SECRET : undefined),
+      },
     });
     expect(backed.equivalent).toBe(true);
     expect(backed.tier).toBe('REPRODUCED');

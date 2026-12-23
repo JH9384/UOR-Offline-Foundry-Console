@@ -1,0 +1,204 @@
+{
+  "schema": "uor.foundry.fano-heawood-cross-validation.v1",
+  "generatedAt": "2026-12-23T03:17:28.475Z",
+  "sourcePin": "JH9384/W33-Theory@481f9cae97aa4619b4ad5dbe1c6366fc963916b5",
+  "status": "PASS",
+  "checksPassed": 6,
+  "totalChecks": 6,
+  "hypotheses": [
+    {
+      "hypothesisId": "H-RANK-B",
+      "label": "rank(B) over GF(2)",
+      "expected": "4",
+      "observed": "4",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-RANK-A",
+      "label": "rank(A) over GF(2)",
+      "expected": "8",
+      "observed": "8",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-RANK-A2",
+      "label": "rank(A²) over GF(2)",
+      "expected": "2",
+      "observed": "2",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-A4-EQ-A2",
+      "label": "A⁴ = A² over GF(2)",
+      "expected": "true",
+      "observed": "true",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-IMG-A",
+      "label": "|im(A)|",
+      "expected": "256",
+      "observed": "256",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-KER-A",
+      "label": "|ker(A)|",
+      "expected": "64",
+      "observed": "64",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-GOE",
+      "label": "Garden-of-Eden states",
+      "expected": "16128",
+      "observed": "16128",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-REC",
+      "label": "Recurrent states",
+      "expected": "4",
+      "observed": "4",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-FIXED",
+      "label": "Fixed points",
+      "expected": "2",
+      "observed": "2",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-P2",
+      "label": "Period-2 cycles",
+      "expected": "1",
+      "observed": "1",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-MAX-T",
+      "label": "Max transient length",
+      "expected": "2",
+      "observed": "2",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-T-DIST",
+      "label": "Transient distribution (0,1,2)",
+      "expected": "{\"0\":4,\"1\":252,\"2\":16128}",
+      "observed": "{\"0\":4,\"1\":252,\"2\":16128}",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-AUTO-168",
+      "label": "Automorphisms |GL(3,2)|",
+      "expected": "168",
+      "observed": "168",
+      "holds": true
+    },
+    {
+      "hypothesisId": "H-EQUIV",
+      "label": "Equivariance A g(x) = g(A x)",
+      "expected": "true",
+      "observed": "true",
+      "holds": true
+    }
+  ],
+  "obstructions": [],
+  "matrices": {
+    "rankB": 4,
+    "rankA": 8,
+    "rankA2": 2,
+    "a4EqualsA2": true
+  },
+  "dynamics": {
+    "stateCount": 16384,
+    "imageSize": 256,
+    "kernelSize": 64,
+    "gardenOfEdenCount": 16128,
+    "recurrentStateCount": 4,
+    "fixedPoints": [
+      0,
+      16383
+    ],
+    "periodTwoCycles": [
+      [
+        127,
+        16256
+      ]
+    ],
+    "otherCycleLengths": [],
+    "maxTransientLength": 2,
+    "transientDistribution": {
+      "0": 4,
+      "1": 252,
+      "2": 16128
+    },
+    "meanStepVelocityAllStates": 7,
+    "maxStepVelocityAllStates": 14
+  },
+  "symmetry": {
+    "automorphismCount": 168,
+    "equivarianceAll14BasisHolds": true,
+    "equivarianceAll16384Holds": true,
+    "equivarianceViolations": 0,
+    "orbitCount": 264,
+    "orbitSizeHistogram": {
+      "1": 4,
+      "7": 24,
+      "21": 36,
+      "28": 36,
+      "42": 32,
+      "84": 108,
+      "168": 24
+    },
+    "minOrbitSize": 1,
+    "maxOrbitSize": 168,
+    "orbitsAreDynamicalTrajectories": false
+  },
+  "digests": {
+    "inputDigestSha256": "6a0f51435a88191edbc194aac2f4f36c58c452655937c29db543aecc4b0dda4e",
+    "transitionsDigestSha256": "f1bed16fec0d361631b3cc8e6685990056e540d1e6a55ad2c7801622055fd423",
+    "orbitsDigestSha256": "92a16ec625c376b3989184d429f0d3ab70667985ab855f5c35de9b042241c8f6",
+    "outputDigestSha256": "b2ab1779a1ae472e318098f029311356fc6d8867d471d86dac5816d07bf8d829"
+  },
+  "checks": [
+    {
+      "name": "inputDigestSha256",
+      "passed": true,
+      "ts": "6a0f51435a88191edbc194aac2f4f36c58c452655937c29db543aecc4b0dda4e",
+      "py": "6a0f51435a88191edbc194aac2f4f36c58c452655937c29db543aecc4b0dda4e"
+    },
+    {
+      "name": "transitionsDigestSha256_16384_states",
+      "passed": true,
+      "ts": "f1bed16fec0d361631b3cc8e6685990056e540d1e6a55ad2c7801622055fd423",
+      "py": "f1bed16fec0d361631b3cc8e6685990056e540d1e6a55ad2c7801622055fd423"
+    },
+    {
+      "name": "orbitsDigestSha256_168_automorphisms",
+      "passed": true,
+      "ts": "92a16ec625c376b3989184d429f0d3ab70667985ab855f5c35de9b042241c8f6",
+      "py": "92a16ec625c376b3989184d429f0d3ab70667985ab855f5c35de9b042241c8f6"
+    },
+    {
+      "name": "outputDigestSha256",
+      "passed": true,
+      "ts": "b2ab1779a1ae472e318098f029311356fc6d8867d471d86dac5816d07bf8d829",
+      "py": "b2ab1779a1ae472e318098f029311356fc6d8867d471d86dac5816d07bf8d829"
+    },
+    {
+      "name": "allAnalyticalHypothesesHold",
+      "passed": true,
+      "ts": true,
+      "py": true
+    },
+    {
+      "name": "equivarianceAll168Automorphisms",
+      "passed": true,
+      "ts": 0,
+      "py": 0
+    }
+  ]
+}

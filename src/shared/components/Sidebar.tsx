@@ -42,6 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'evidence-journal', label: 'Evidence Journal', icon: ScrollText, group: 'science' },
   { id: 'research-dynamics', label: 'Research Dynamics', icon: Activity, group: 'science' },
   { id: 'composition-planner', label: 'Composition Planner', icon: GitMerge, group: 'science' },
+  { id: 'math-maze', label: 'Math Maze', icon: Compass, group: 'science' },
   { id: 'ai-assistance', label: 'AI Assistance', icon: Bot, group: 'infrastructure' },
   { id: 'connections', label: 'System Connections', icon: PlugZap, group: 'infrastructure' },
   { id: 'repositories', label: 'Repository References', icon: BookOpen, group: 'infrastructure' },

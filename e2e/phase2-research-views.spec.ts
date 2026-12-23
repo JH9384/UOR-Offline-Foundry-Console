@@ -46,55 +46,71 @@ test.describe('Phase 2 Research & Instruments Browser Acceptance Suite', () => {
 
     // 1. Capability Explorer
     await page.getByRole('button', { name: 'Capability Explorer' }).click();
-    await expect(page.getByTestId('capability-explorer-view')).toBeVisible();
-    await expect(page.getByText(/flagged discrepancies/i)).toBeVisible();
-    await expect(page.getByText(/false \(BLOCKED\)/i).first()).toBeVisible();
+    const capView = page.getByTestId('capability-explorer-view');
+    await expect(capView).toBeVisible();
+    await expect(capView.getByText(/\d+ flagged discrepancies · 0 released/i)).toBeVisible();
+    await expect(capView.getByText(/false \(BLOCKED\)/i).first()).toBeVisible();
 
     // 2. Experiment Studio — fail-closed authorization & lifecycle-jump refusal
     await page.getByRole('button', { name: 'Experiment Studio' }).click();
-    await expect(page.getByTestId('experiment-studio-view')).toBeVisible();
-    await page.getByRole('button', { name: /Attempt EXECUTED/i }).click();
-    await expect(page.getByText(/REFUSED \(INVALID_LIFECYCLE_JUMP\)/i)).toBeVisible();
-    await page.getByRole('button', { name: /Attempt REPRODUCED \(Boolean Only\)/i }).click();
-    await expect(page.getByText(/REFUSED \(INVALID_LIFECYCLE_JUMP\)/i)).toBeVisible();
-    await page.getByRole('button', { name: /Attempt QUALIFIED \(Demo Fixture\)/i }).click();
-    await expect(page.getByText(/REFUSED \(INVALID_LIFECYCLE_JUMP\)/i)).toBeVisible();
+    const expView = page.getByTestId('experiment-studio-view');
+    await expect(expView).toBeVisible();
+    await expView.getByRole('button', { name: /Attempt EXECUTED/i }).click();
+    await expect(expView.getByText(/REFUSED \(INVALID_LIFECYCLE_JUMP\)/i)).toBeVisible();
+    await expView.getByRole('button', { name: /Attempt REPRODUCED \(Boolean Only\)/i }).click();
+    await expect(expView.getByText(/REFUSED \(INVALID_LIFECYCLE_JUMP\)/i)).toBeVisible();
+    await expView.getByRole('button', { name: /Attempt QUALIFIED \(Demo Fixture\)/i }).click();
+    await expect(expView.getByText(/REFUSED \(INVALID_LIFECYCLE_JUMP\)/i)).toBeVisible();
 
     // 3. Mathematical Laboratory — interactive deterministic ECA instrument
     await page.getByRole('button', { name: 'Mathematical Laboratory' }).click();
-    await expect(page.getByTestId('math-lab-view')).toBeVisible();
-    await expect(page.getByText(/BROWSER-LOCAL COMPUTATION/i)).toBeVisible();
-    await page.getByRole('button', { name: 'Rule 184' }).click();
-    await expect(page.getByText(/Space-Time Matrix · Rule 184/i)).toBeVisible();
-    await expect(page.getByText(/8\/8 vectors matched TS ↔ Python 3\.11/i)).toBeVisible();
+    const mathView = page.getByTestId('math-lab-view');
+    await expect(mathView).toBeVisible();
+    await expect(mathView.getByText(/BROWSER-LOCAL COMPUTATION/i)).toBeVisible();
+    await mathView.getByRole('button', { name: 'Rule 184', exact: true }).click();
+    await expect(mathView.getByText(/Space-Time Matrix · Rule 184/i)).toBeVisible();
+    await expect(mathView.getByText(/8\/8 vectors matched TS ↔ Python 3\.11/i)).toBeVisible();
 
     // 4. Evidence Journal — append-only log, adversarial refusal, corruption recovery
     await page.getByRole('button', { name: 'Evidence Journal' }).click();
-    await expect(page.getByTestId('evidence-journal-view')).toBeVisible();
-    await page.getByRole('button', { name: 'Record Browser-Local Receipt' }).click();
-    await expect(page.getByText(/Chain integrity: VERIFIED/i)).toBeVisible();
-    await page.getByRole('button', { name: 'Probe Simulation as External Auth' }).click();
-    await expect(page.getByText(/SIMULATION_NOT_AUTHENTICATED/i)).toBeVisible();
-    await page.getByRole('button', { name: 'Probe Knowledge Provider Execution' }).click();
-    await expect(page.getByText(/UNAUTHORIZED_PROVIDER_ROLE/i)).toBeVisible();
-    await page.getByRole('button', { name: 'Probe Unknown Provider' }).click();
-    await expect(page.getByText(/UNKNOWN_PROVIDER/i)).toBeVisible();
-    await page.getByRole('button', { name: 'Test Corruption Recovery' }).click();
-    await expect(page.getByText(/forensic inspection|quarantine/i)).toBeVisible();
+    const evView = page.getByTestId('evidence-journal-view');
+    await expect(evView).toBeVisible();
+    await evView.getByRole('button', { name: 'Record Browser-Local Receipt' }).click();
+    await expect(evView.getByText(/Chain integrity: VERIFIED/i)).toBeVisible();
+    await evView.getByRole('button', { name: 'Probe Simulation as External Auth' }).click();
+    await expect(evView.getByText(/failureCodes:.*SIMULATION_NOT_AUTHENTICATED/i)).toBeVisible();
+    await evView.getByRole('button', { name: 'Probe Knowledge Provider Execution' }).click();
+    await expect(evView.getByText(/failureCodes:.*UNAUTHORIZED_PROVIDER_ROLE/i)).toBeVisible();
+    await evView.getByRole('button', { name: 'Probe Unknown Provider' }).click();
+    await expect(evView.getByText(/failureCodes:.*UNKNOWN_PROVIDER/i)).toBeVisible();
+    await evView.getByRole('button', { name: 'Test Corruption Recovery' }).click();
+    await expect(evView.getByText(/forensic inspection|quarantine/i)).toBeVisible();
 
     // 5. Research Dynamics — explicit definitions & abstract metric labeling
     await page.getByRole('button', { name: 'Research Dynamics' }).click();
-    await expect(page.getByTestId('research-dynamics-view')).toBeVisible();
-    await expect(page.getByText('ABSTRACT_RESEARCH_METRIC').first()).toBeVisible();
-    await expect(page.getByText(/Schema check: PASS/i)).toBeVisible();
+    const dynView = page.getByTestId('research-dynamics-view');
+    await expect(dynView).toBeVisible();
+    await expect(dynView.getByText('ABSTRACT_RESEARCH_METRIC').first()).toBeVisible();
+    await expect(dynView.getByText(/Schema check: PASS/i)).toBeVisible();
 
     // 6. Composition Planner — valid plan + obstruction witnesses
     await page.getByRole('button', { name: 'Composition Planner' }).click();
-    await expect(page.getByTestId('composition-planner-view')).toBeVisible();
-    await expect(page.getByText(/Composition Plan Admissible \(Planning-Only\)/i)).toBeVisible();
-    await page.getByRole('button', { name: /Invalid: SurfSense Knowledge → ECA Execution/i }).click();
-    await expect(page.getByText(/KNOWLEDGE_TO_EXECUTION_FORBIDDEN/i)).toBeVisible();
-    await expect(page.getByText(/DOMAIN_MISMATCH/i)).toBeVisible();
+    const compView = page.getByTestId('composition-planner-view');
+    await expect(compView).toBeVisible();
+    await expect(compView.getByText(/Composition Plan Admissible \(Planning-Only\)/i)).toBeVisible();
+    await compView.getByRole('button', { name: /Invalid: SurfSense Knowledge → ECA Execution/i }).click();
+    await expect(compView.getByText(/KNOWLEDGE_TO_EXECUTION_FORBIDDEN/i).first()).toBeVisible();
+    await expect(compView.getByText(/DOMAIN_MISMATCH/i).first()).toBeVisible();
+
+    // 7. Math Maze (Phase 3B Fano-Heawood GF(2)^14 Parity Automaton)
+    await page.getByRole('button', { name: 'Math Maze', exact: true }).click();
+    const mazeView = page.getByTestId('math-maze-view');
+    await expect(mazeView).toBeVisible();
+    await expect(mazeView.getByTestId('maze-goe-notice')).toBeVisible();
+    await expect(mazeView.getByText(/14\/14 PASS/i)).toBeVisible();
+    await mazeView.getByTestId('maze-apply-symmetry-btn').click();
+    await mazeView.getByTestId('maze-step-forward-btn').click();
+    await expect(mazeView.getByText(/ORBIT ≠ TRAJECTORY/i)).toBeVisible();
 
     expect(monitors.externalRequests).toEqual([]);
     expect(monitors.pageErrors).toEqual([]);

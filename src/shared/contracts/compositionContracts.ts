@@ -307,6 +307,38 @@ export const REGISTERED_COMPOSABLE_INSTRUMENTS: readonly ComposableInstrumentDec
     availableInBrowserSandbox: true,
     executionEnabled: false,
   },
+  {
+    instrumentId: 'inst:fano-heawood-automaton',
+    label: 'Fano-Heawood GF(2)^14 Graph Parity Automaton',
+    providerRole: 'execution',
+    capabilityId: 'instrument:fano-heawood-parity-automaton',
+    inputs: [
+      {
+        portId: 'incidence-in',
+        label: 'Fano PG(2,2) Incidence Matrix B',
+        domainKind: 'GEOMETRIC_OBJECT',
+        requiredInvariants: ['exact_gf2_incidence'],
+        preservedInvariants: ['exact_gf2_incidence'],
+        requiredInvariantTiers: { exact_gf2_incidence: 'TESTED' },
+        invariantTiers: { exact_gf2_incidence: 'TESTED' },
+      },
+    ],
+    outputs: [
+      {
+        portId: 'functional-graph-out',
+        label: '16,384-State Functional Graph & GL(3,2) Orbits',
+        domainKind: 'STATE_SPACE',
+        requiredInvariants: [],
+        preservedInvariants: ['deterministic_binary_state', 'gl32_equivariant'],
+        invariantTiers: { deterministic_binary_state: 'TESTED', gl32_equivariant: 'TESTED' },
+      },
+    ],
+    dependencies: ['inst:fano-pg22-ref'],
+    estimatedCellBudget: 16384,
+    requiredEvidenceClass: 'BROWSER_LOCAL_COMPUTATION',
+    availableInBrowserSandbox: true,
+    executionEnabled: false,
+  },
 ] as const;
 
 export function evaluateCompositionPlan(

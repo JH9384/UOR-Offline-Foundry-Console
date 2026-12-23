@@ -20,6 +20,7 @@ const SECTION_TITLES: Record<NavigationSectionId, string> = {
   'evidence-journal': 'Evidence Journal',
   'research-dynamics': 'Research Dynamics',
   'composition-planner': 'Composition Planner',
+  'math-maze': 'Math Maze (PG(2,2))',
 };
 
 interface TopBarProps {

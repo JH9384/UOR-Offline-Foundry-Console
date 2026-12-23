@@ -49,6 +49,9 @@ jobs:
       - name: Mandatory TS/Python Fano plane PG(2,2) cross-validation (5,040 permutations)
         run: npm run fano:cross-validate
 
+      - name: Mandatory TS/Python Fano-Heawood GF(2)^14 parity automaton cross-validation (16,384 states, 168 automorphisms)
+        run: npm run fano-heawood:cross-validate
+
       - name: Production Vite build
         run: npm run build
 
@@ -56,4 +59,18 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: Execute Playwright browser E2E tests
-        run: npm run test:e2e
+        run: |
+          set -o pipefail
+          npm run test:e2e 2>&1 | tee playwright-e2e.log
+
+      - name: Upload Playwright failure screenshots, traces, and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failure-artifacts
+          path: |
+            playwright-report/
+            test-results/
+            playwright-e2e.log
+          if-no-files-found: ignore
+          retention-days: 14

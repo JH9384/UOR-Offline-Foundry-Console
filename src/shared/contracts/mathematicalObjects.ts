@@ -7,7 +7,14 @@
  * unrelated structures without an explicit morphism witness.
  */
 
-import type { EvidenceReceipt, ReceiptValidationResult } from './evidenceProtocol.ts';
+import {
+  type AuthorityValidatedReceiptToken,
+  DEFAULT_EVIDENCE_POLICY_VERSION,
+  type EvidenceReceipt,
+  type ReceiptValidationExpectation,
+  validateReceiptInAuthorityBoundary,
+  verifyAuthorityValidationToken,
+} from './evidenceProtocol.ts';
 
 export const MATH_OBJECT_SCHEMA = 'uor.foundry.math-object.v1' as const;
 
@@ -446,27 +453,44 @@ export function evaluateMathematicalObjectQualification(
 }
 
 /**
- * Evidence-bound morphism witness verification (Phase 3 hardened).
- * Refuses to treat caller-supplied `witness.verified: true` as sufficient —
- * requires an active, validated EvidenceReceipt bound to the witness.
+ * Evidence-bound morphism witness verification (Phase 3B hardened).
+ * Eliminates authoritative reliance on caller-supplied `witness.verified` or
+ * plain `ReceiptValidationResult` objects. Always validates directly inside
+ * the protected evidence authority boundary and binds receipt digest,
+ * mathematical subject (`source->target:witnessId`), policy version, issuer
+ * identity, and current revocation state.
  */
-export function verifyEvidenceBoundMorphismWitness(params: {
+export async function verifyEvidenceBoundMorphismWitness(params: {
   source: MathematicalObjectDescriptor;
   target: MathematicalObjectDescriptor;
   witness: ExplicitMorphismWitness;
   receipt?: EvidenceReceipt;
-  receiptValidation?: ReceiptValidationResult;
+  authorityToken?: AuthorityValidatedReceiptToken;
+  expectation?: ReceiptValidationExpectation;
   requireIndependentExternal?: boolean;
-}): {
+  maxTokenAgeMs?: number;
+}): Promise<{
   equivalent: boolean;
   tier: MathQualificationTier;
+  failureCode?: string;
   reason: string;
-} {
-  const { source, target, witness, receipt, receiptValidation, requireIndependentExternal = true } = params;
+}> {
+  const {
+    source,
+    target,
+    witness,
+    receipt,
+    authorityToken,
+    expectation = {},
+    requireIndependentExternal = true,
+    maxTokenAgeMs,
+  } = params;
+
   if (witness.sourceObjectId !== source.objectId || witness.targetObjectId !== target.objectId) {
     return {
       equivalent: false,
       tier: 'DECLARED',
+      failureCode: 'SUBJECT_BINDING_MISMATCH',
       reason: `Morphism witness "${witness.witnessId}" does not bind "${source.objectId}" -> "${target.objectId}".`,
     };
   }
@@ -474,67 +498,123 @@ export function verifyEvidenceBoundMorphismWitness(params: {
     return {
       equivalent: false,
       tier: 'DECLARED',
+      failureCode: 'INVALID_MORPHISM_KIND',
       reason: `Morphism kind "${witness.morphismKind}" does not establish structural equivalence.`,
     };
   }
-  if (!receipt || !receiptValidation || !receiptValidation.valid) {
+  if (!receipt) {
     return {
       equivalent: false,
       tier: 'DECLARED',
-      reason: `Caller-supplied witness.verified=${String(witness.verified)} is ignored without a valid EvidenceReceipt.`,
+      failureCode: 'RECEIPT_REQUIRED',
+      reason: `Caller-supplied witness.verified=${String(witness.verified)} is ignored without a real EvidenceReceipt validated inside the authority boundary.`,
     };
   }
-  if (receipt.revocationState !== 'ACTIVE') {
+  if (receipt.revocationState !== 'ACTIVE' || expectation.revokedReceiptIds?.has(receipt.receiptId)) {
     return {
       equivalent: false,
       tier: 'DECLARED',
-      reason: `Evidence receipt "${receipt.receiptId}" is ${receipt.revocationState}.`,
+      failureCode: 'RECEIPT_REVOKED',
+      reason: `Evidence receipt "${receipt.receiptId}" is revoked or superseded.`,
     };
   }
-  if (requireIndependentExternal && !receiptValidation.authenticatedExternal) {
+
+  const subjectId = `${source.objectId}->${target.objectId}:${witness.witnessId}`;
+  const policyVersion = expectation.policyVersion ?? DEFAULT_EVIDENCE_POLICY_VERSION;
+
+  let tokenToCheck: unknown = authorityToken;
+  if (!tokenToCheck) {
+    const validated = await validateReceiptInAuthorityBoundary({
+      receipt,
+      subjectId,
+      expectation: {
+        ...expectation,
+        policyVersion,
+        requireAuthenticatedExternal: requireIndependentExternal,
+      },
+    });
+    if (!validated.validation.valid || !validated.token) {
+      return {
+        equivalent: false,
+        tier: receipt.evidenceClass === 'BROWSER_LOCAL_COMPUTATION' ? 'TESTED' : 'DECLARED',
+        failureCode: validated.validation.failureCodes[0] ?? 'AUTHORITY_VALIDATION_FAILED',
+        reason: `Authority boundary rejected receipt "${receipt.receiptId}": ${validated.validation.reasons.join('; ')}`,
+      };
+    }
+    tokenToCheck = validated.token;
+  }
+
+  const tokenCheck = await verifyAuthorityValidationToken({
+    token: tokenToCheck,
+    receipt,
+    expectedSubjectId: subjectId,
+    expectedPolicyVersion: policyVersion,
+    revokedReceiptIds: expectation.revokedReceiptIds,
+    nowIso: expectation.nowIso,
+    maxAgeMs: maxTokenAgeMs,
+  });
+  if (!tokenCheck.ok || !tokenCheck.record) {
     return {
       equivalent: false,
-      tier: receipt.evidenceClass === 'BROWSER_LOCAL_COMPUTATION' ? 'TESTED' : 'DECLARED',
-      reason: `Morphism witness "${witness.witnessId}" requires an independently authenticated external receipt (got ${receipt.evidenceClass}).`,
+      tier: 'DECLARED',
+      failureCode: tokenCheck.failureCode,
+      reason: tokenCheck.reason,
     };
   }
+
+  if (requireIndependentExternal && !tokenCheck.record.authenticatedExternal) {
+    return {
+      equivalent: false,
+      tier: tokenCheck.record.evidenceClass === 'BROWSER_LOCAL_COMPUTATION' ? 'TESTED' : 'DECLARED',
+      failureCode: 'EXTERNAL_AUTHENTICATION_REQUIRED',
+      reason: `Morphism witness "${witness.witnessId}" requires an independently authenticated external receipt (got ${tokenCheck.record.evidenceClass}).`,
+    };
+  }
+
   const tier: MathQualificationTier =
-    receipt.evidenceClass === 'FORMAL_PROOF'
+    tokenCheck.record.evidenceClass === 'FORMAL_PROOF'
       ? 'PROVED'
-      : receipt.evidenceClass === 'INDEPENDENT_REPLAY'
+      : tokenCheck.record.evidenceClass === 'INDEPENDENT_REPLAY'
         ? 'REPRODUCED'
-        : receipt.evidenceClass === 'LOCAL_EXECUTION' || receipt.evidenceClass === 'BROWSER_LOCAL_COMPUTATION'
+        : tokenCheck.record.evidenceClass === 'LOCAL_EXECUTION' ||
+            tokenCheck.record.evidenceClass === 'BROWSER_LOCAL_COMPUTATION'
           ? 'TESTED'
           : 'DECLARED';
+
   return {
     equivalent: true,
     tier,
-    reason: `Morphism witness "${witness.witnessId}" bound to active receipt "${receipt.receiptId}" (${receipt.evidenceClass}).`,
+    reason: `Morphism witness "${witness.witnessId}" verified inside authority boundary for receipt "${tokenCheck.record.receiptId}" bound to "${subjectId}".`,
   };
 }
 
 /**
- * Evaluates mathematical object qualification using authenticated evidence
- * rather than caller-supplied booleans, keeping DECLARED / TESTED / REPRODUCED /
- * PROVED / QUALIFIED strictly distinct.
+ * Evaluates mathematical object qualification inside the protected evidence
+ * authority boundary — never trusting caller-supplied booleans or plain
+ * validation result objects. Keeps DECLARED / TESTED / REPRODUCED / PROVED /
+ * QUALIFIED strictly distinct.
  */
-export function evaluateAuthenticatedMathQualification(params: {
+export async function evaluateAuthenticatedMathQualification(params: {
   descriptor: MathematicalObjectDescriptor;
   algebraicCheck?: AlgebraicLawCheckResult;
   receipt?: EvidenceReceipt;
-  receiptValidation?: ReceiptValidationResult;
-}): {
+  authorityToken?: AuthorityValidatedReceiptToken;
+  expectation?: ReceiptValidationExpectation;
+  maxTokenAgeMs?: number;
+}): Promise<{
   schemaValid: boolean;
   mathematicalValid: boolean;
   tier: MathQualificationTier;
+  failureCode?: string;
   reason: string;
-} {
+}> {
   const base = evaluateMathematicalObjectQualification(params.descriptor, params.algebraicCheck);
   if (!base.schemaValid) {
     return {
       schemaValid: false,
       mathematicalValid: false,
       tier: 'DECLARED',
+      failureCode: 'SCHEMA_INVALID',
       reason: `Schema invalid: ${base.schemaErrors.join('; ')}`,
     };
   }
@@ -543,49 +623,97 @@ export function evaluateAuthenticatedMathQualification(params: {
       schemaValid: true,
       mathematicalValid: false,
       tier: 'DECLARED',
+      failureCode: 'MATHEMATICALLY_INVALID',
       reason: `Algebraic check failed: ${params.algebraicCheck.violations.join('; ')}`,
     };
   }
-  const { receipt, receiptValidation } = params;
-  if (!receipt || !receiptValidation || !receiptValidation.valid || receipt.revocationState !== 'ACTIVE') {
+
+  const { descriptor, algebraicCheck, receipt, authorityToken, expectation = {}, maxTokenAgeMs } = params;
+  if (!receipt) {
     return {
       schemaValid: true,
-      mathematicalValid: Boolean(params.algebraicCheck?.mathematicallyValid),
-      tier: params.algebraicCheck?.mathematicallyValid ? 'TESTED' : 'DECLARED',
-      reason: params.algebraicCheck?.mathematicallyValid
-        ? 'Passed local algebraic check only; lacks valid active EvidenceReceipt for higher qualification.'
+      mathematicalValid: Boolean(algebraicCheck?.mathematicallyValid),
+      tier: algebraicCheck?.mathematicallyValid ? 'TESTED' : 'DECLARED',
+      reason: algebraicCheck?.mathematicallyValid
+        ? 'Passed local algebraic check only; lacks an authority-validated EvidenceReceipt for higher qualification.'
         : 'Schema-valid declaration only; no algebraic check or authenticated receipt supplied.',
     };
   }
-  if (receiptValidation.authenticatedExternal && receipt.evidenceClass === 'FORMAL_PROOF' && receipt.issuerRole === 'verification_authority') {
+
+  const subjectId = descriptor.objectId;
+  const policyVersion = expectation.policyVersion ?? DEFAULT_EVIDENCE_POLICY_VERSION;
+  let tokenToCheck: unknown = authorityToken;
+
+  if (!tokenToCheck) {
+    const validated = await validateReceiptInAuthorityBoundary({
+      receipt,
+      subjectId,
+      expectation: {
+        ...expectation,
+        policyVersion,
+      },
+    });
+    if (!validated.validation.valid || !validated.token) {
+      return {
+        schemaValid: true,
+        mathematicalValid: Boolean(algebraicCheck?.mathematicallyValid),
+        tier: algebraicCheck?.mathematicallyValid ? 'TESTED' : 'DECLARED',
+        failureCode: validated.validation.failureCodes[0] ?? 'AUTHORITY_VALIDATION_FAILED',
+        reason: `Authority boundary rejected receipt "${receipt.receiptId}": ${validated.validation.reasons.join('; ')}`,
+      };
+    }
+    tokenToCheck = validated.token;
+  }
+
+  const tokenCheck = await verifyAuthorityValidationToken({
+    token: tokenToCheck,
+    receipt,
+    expectedSubjectId: subjectId,
+    expectedPolicyVersion: policyVersion,
+    revokedReceiptIds: expectation.revokedReceiptIds,
+    nowIso: expectation.nowIso,
+    maxAgeMs: maxTokenAgeMs,
+  });
+  if (!tokenCheck.ok || !tokenCheck.record) {
+    return {
+      schemaValid: true,
+      mathematicalValid: false,
+      tier: 'DECLARED',
+      failureCode: tokenCheck.failureCode,
+      reason: tokenCheck.reason,
+    };
+  }
+
+  const rec = tokenCheck.record;
+  if (rec.authenticatedExternal && rec.evidenceClass === 'FORMAL_PROOF' && rec.issuerRole === 'verification_authority') {
     return {
       schemaValid: true,
       mathematicalValid: true,
       tier: 'PROVED',
-      reason: `Formal proof receipt "${receipt.receiptId}" validated from verification_authority "${receipt.issuerId}".`,
+      reason: `Formal proof receipt "${rec.receiptId}" validated inside authority boundary from verification_authority "${rec.issuerId}".`,
     };
   }
-  if (receiptValidation.authenticatedExternal && receipt.evidenceClass === 'INDEPENDENT_REPLAY') {
+  if (rec.authenticatedExternal && rec.evidenceClass === 'INDEPENDENT_REPLAY') {
     return {
       schemaValid: true,
       mathematicalValid: true,
       tier: 'REPRODUCED',
-      reason: `Independent replay receipt "${receipt.receiptId}" validated; QUALIFIED still requires verification_authority release sign-off.`,
+      reason: `Independent replay receipt "${rec.receiptId}" validated inside authority boundary; QUALIFIED still requires verification_authority release sign-off.`,
     };
   }
-  if (receipt.evidenceClass === 'BROWSER_LOCAL_COMPUTATION' || receipt.evidenceClass === 'LOCAL_EXECUTION') {
+  if (rec.evidenceClass === 'BROWSER_LOCAL_COMPUTATION' || rec.evidenceClass === 'LOCAL_EXECUTION') {
     return {
       schemaValid: true,
-      mathematicalValid: Boolean(params.algebraicCheck?.mathematicallyValid),
+      mathematicalValid: Boolean(algebraicCheck?.mathematicallyValid),
       tier: 'TESTED',
-      reason: `Receipt "${receipt.receiptId}" (${receipt.evidenceClass}) establishes TESTED status only.`,
+      reason: `Receipt "${rec.receiptId}" (${rec.evidenceClass}) establishes TESTED status only.`,
     };
   }
   return {
     schemaValid: true,
     mathematicalValid: false,
     tier: 'DECLARED',
-    reason: `Simulation or unauthenticated receipt "${receipt.receiptId}" cannot advance beyond DECLARED.`,
+    reason: `Simulation or unauthenticated receipt "${rec.receiptId}" cannot advance beyond DECLARED.`,
   };
 }
 

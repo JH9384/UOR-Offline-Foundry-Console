@@ -57,6 +57,7 @@ const MathLabView = lazy(() => import('./components/views/MathLabView'));
 const EvidenceJournalView = lazy(() => import('./components/views/EvidenceJournalView'));
 const ResearchDynamicsView = lazy(() => import('./components/views/ResearchDynamicsView'));
 const CompositionPlannerView = lazy(() => import('./components/views/CompositionPlannerView'));
+const MathMazeView = lazy(() => import('./components/views/MathMazeView'));
 import {
   DEMO_SURFSENSE_JOB_FIXTURES,
   INITIAL_ACTIVITY,
@@ -2177,6 +2178,7 @@ export default function App() {
                 {activeSection === 'evidence-journal' && <EvidenceJournalView />}
                 {activeSection === 'research-dynamics' && <ResearchDynamicsView />}
                 {activeSection === 'composition-planner' && <CompositionPlannerView />}
+                {activeSection === 'math-maze' && <MathMazeView />}
               </Suspense>
             </main>
           </div>

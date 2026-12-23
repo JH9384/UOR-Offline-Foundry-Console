@@ -189,6 +189,53 @@ export interface ReceiptValidationResult {
   evidenceClass?: EvidenceClass;
 }
 
+/**
+ * Opaque capability token issued exclusively inside the evidenceProtocol
+ * authority boundary and tracked in a module-private WeakMap.
+ * Callers cannot fabricate, clone, spread, or mutate a valid token.
+ */
+export interface AuthorityValidatedReceiptToken {
+  readonly __brand: 'UOR_AUTHORITY_VALIDATED_RECEIPT_TOKEN_V1';
+  readonly receiptId: string;
+  readonly receiptDigestSha256: string;
+  readonly subjectId: string;
+  readonly policyVersion: string;
+  readonly issuerId: string;
+  readonly issuerRole: FoundryProviderRole;
+  readonly evidenceClass: EvidenceClass;
+  readonly authenticatedExternal: boolean;
+  readonly isSimulationOrBrowserLocal: boolean;
+  readonly validatedAt: string;
+}
+
+interface InternalAuthorityRecord {
+  readonly receiptDigestSha256: string;
+  readonly subjectId: string;
+  readonly experimentId: string;
+  readonly capabilityId: string;
+  readonly sourceRevision: string;
+  readonly policyVersion: string;
+  readonly issuerId: string;
+  readonly issuerRole: FoundryProviderRole;
+  readonly evidenceClass: EvidenceClass;
+  readonly authenticatedExternal: boolean;
+  readonly isSimulationOrBrowserLocal: boolean;
+  readonly validatedAt: string;
+  readonly receiptId: string;
+}
+
+const AUTHORITY_TOKEN_REGISTRY = new WeakMap<object, InternalAuthorityRecord>();
+
+export type AuthorityTokenFailureCode =
+  | 'FORGED_OR_UNISSUED_TOKEN'
+  | 'RECEIPT_DIGEST_MISMATCH'
+  | 'SUBJECT_BINDING_MISMATCH'
+  | 'EXPERIMENT_BINDING_MISMATCH'
+  | 'POLICY_VERSION_MISMATCH'
+  | 'ISSUER_BINDING_MISMATCH'
+  | 'RECEIPT_REVOKED'
+  | 'STALE_VALIDATION_TOKEN';
+
 const SHA256_HEX_RE = /^[0-9a-f]{64}$/;
 const SIGNATURE_HEX_RE = /^[0-9a-f]{64,128}$/;
 
@@ -838,6 +885,186 @@ export async function validateEvidenceReceipt(
     receiptId: r.receiptId,
     evidenceClass: r.evidenceClass,
   };
+}
+
+/**
+ * Computes the canonical SHA-256 digest over an entire EvidenceReceipt,
+ * binding all fields including signature metadata.
+ */
+export async function computeReceiptDigestSha256(
+  receipt: EvidenceReceipt
+): Promise<string> {
+  return computeSha256Hex(canonicalJsonStringify(receipt));
+}
+
+/**
+ * Performs validation strictly inside the protected authority boundary and
+ * issues an opaque frozen token backed by a module-private WeakMap.
+ */
+export async function validateReceiptInAuthorityBoundary(params: {
+  receipt: EvidenceReceipt;
+  subjectId: string;
+  expectation?: ReceiptValidationExpectation;
+}): Promise<{
+  validation: ReceiptValidationResult;
+  token?: AuthorityValidatedReceiptToken;
+}> {
+  const { receipt, subjectId, expectation = {} } = params;
+  const validation = await validateEvidenceReceipt(receipt, expectation);
+  if (!validation.valid) {
+    return { validation };
+  }
+  const receiptDigestSha256 = await computeReceiptDigestSha256(receipt);
+  const token = Object.freeze({
+    __brand: 'UOR_AUTHORITY_VALIDATED_RECEIPT_TOKEN_V1' as const,
+    receiptId: receipt.receiptId,
+    receiptDigestSha256,
+    subjectId,
+    policyVersion: receipt.policyVersion,
+    issuerId: receipt.issuerId,
+    issuerRole: receipt.issuerRole,
+    evidenceClass: receipt.evidenceClass,
+    authenticatedExternal: validation.authenticatedExternal,
+    isSimulationOrBrowserLocal: validation.isSimulationOrBrowserLocal,
+    validatedAt: validation.checkedAt,
+  });
+  AUTHORITY_TOKEN_REGISTRY.set(token, Object.freeze({
+    receiptDigestSha256,
+    subjectId,
+    experimentId: receipt.experimentId,
+    capabilityId: receipt.capabilityId,
+    sourceRevision: receipt.sourceRevision,
+    policyVersion: receipt.policyVersion,
+    issuerId: receipt.issuerId,
+    issuerRole: receipt.issuerRole,
+    evidenceClass: receipt.evidenceClass,
+    authenticatedExternal: validation.authenticatedExternal,
+    isSimulationOrBrowserLocal: validation.isSimulationOrBrowserLocal,
+    validatedAt: validation.checkedAt,
+    receiptId: receipt.receiptId,
+  }));
+  return { validation, token };
+}
+
+/**
+ * Verifies an opaque authority token strictly via the module-private WeakMap,
+ * rejecting fabricated/cloned objects, substituted descriptors/subjects,
+ * mismatched receipt digests, policy drift, issuer drift, revocation, and
+ * stale validation timestamps.
+ */
+export async function verifyAuthorityValidationToken(params: {
+  token: unknown;
+  receipt: EvidenceReceipt;
+  expectedSubjectId: string;
+  expectedExperimentId?: string;
+  expectedPolicyVersion?: string;
+  expectedIssuerId?: string;
+  revokedReceiptIds?: ReadonlySet<string>;
+  nowIso?: string;
+  maxAgeMs?: number;
+}): Promise<{
+  ok: boolean;
+  failureCode?: AuthorityTokenFailureCode;
+  record?: Readonly<InternalAuthorityRecord>;
+  reason: string;
+}> {
+  const {
+    token,
+    receipt,
+    expectedSubjectId,
+    expectedExperimentId,
+    expectedPolicyVersion,
+    expectedIssuerId,
+    revokedReceiptIds,
+    nowIso = new Date().toISOString(),
+    maxAgeMs = 5 * 60 * 1000,
+  } = params;
+
+  if (typeof token !== 'object' || token === null) {
+    return {
+      ok: false,
+      failureCode: 'FORGED_OR_UNISSUED_TOKEN',
+      reason: 'Validation token is missing or not an authority-issued object.',
+    };
+  }
+  const record = AUTHORITY_TOKEN_REGISTRY.get(token);
+  if (!record) {
+    return {
+      ok: false,
+      failureCode: 'FORGED_OR_UNISSUED_TOKEN',
+      reason:
+        'Caller-supplied validation result is rejected: token was not issued inside the protected evidence authority boundary.',
+    };
+  }
+  if (receipt.revocationState !== 'ACTIVE' || revokedReceiptIds?.has(receipt.receiptId) || revokedReceiptIds?.has(record.receiptId)) {
+    return {
+      ok: false,
+      failureCode: 'RECEIPT_REVOKED',
+      reason: `Receipt "${receipt.receiptId}" is no longer ACTIVE (revoked or superseded).`,
+    };
+  }
+  const actualDigest = await computeReceiptDigestSha256(receipt);
+  if (actualDigest !== record.receiptDigestSha256) {
+    return {
+      ok: false,
+      failureCode: 'RECEIPT_DIGEST_MISMATCH',
+      reason: 'Supplied receipt digest does not match the exact receipt validated by the authority token.',
+    };
+  }
+  if (record.subjectId !== expectedSubjectId) {
+    return {
+      ok: false,
+      failureCode: 'SUBJECT_BINDING_MISMATCH',
+      reason: `Validation token binds subject "${record.subjectId}", expected "${expectedSubjectId}".`,
+    };
+  }
+  if (expectedExperimentId && record.experimentId !== expectedExperimentId) {
+    return {
+      ok: false,
+      failureCode: 'EXPERIMENT_BINDING_MISMATCH',
+      reason: `Validation token binds experiment "${record.experimentId}", expected "${expectedExperimentId}".`,
+    };
+  }
+  if (expectedPolicyVersion && record.policyVersion !== expectedPolicyVersion) {
+    return {
+      ok: false,
+      failureCode: 'POLICY_VERSION_MISMATCH',
+      reason: `Validation token policy "${record.policyVersion}" does not match required "${expectedPolicyVersion}".`,
+    };
+  }
+  if (expectedIssuerId && record.issuerId !== expectedIssuerId) {
+    return {
+      ok: false,
+      failureCode: 'ISSUER_BINDING_MISMATCH',
+      reason: `Validation token issuer "${record.issuerId}" does not match required "${expectedIssuerId}".`,
+    };
+  }
+  const validatedMs = Date.parse(record.validatedAt);
+  const nowMs = Date.parse(nowIso);
+  if (Number.isNaN(validatedMs) || Number.isNaN(nowMs) || nowMs - validatedMs > maxAgeMs || validatedMs > nowMs + 60_000) {
+    return {
+      ok: false,
+      failureCode: 'STALE_VALIDATION_TOKEN',
+      reason: `Validation token issued at "${record.validatedAt}" is stale relative to "${nowIso}" (maxAgeMs=${maxAgeMs}).`,
+    };
+  }
+  return {
+    ok: true,
+    record,
+    reason: `Authority token verified for receipt "${record.receiptId}" bound to subject "${record.subjectId}".`,
+  };
+}
+
+/**
+ * Synchronous structural presence check against the module-private WeakMap.
+ * Always pair with async `verifyAuthorityValidationToken` for full digest and
+ * revocation binding.
+ */
+export function lookupAuthorityTokenSync(
+  token: unknown
+): Readonly<InternalAuthorityRecord> | undefined {
+  if (typeof token !== 'object' || token === null) return undefined;
+  return AUTHORITY_TOKEN_REGISTRY.get(token);
 }
 
 /**
