@@ -210,6 +210,7 @@ export interface AuthorityValidatedReceiptToken {
 
 interface InternalAuthorityRecord {
   readonly receiptDigestSha256: string;
+  readonly canonicalReceiptJson: string;
   readonly subjectId: string;
   readonly experimentId: string;
   readonly capabilityId: string;
@@ -914,7 +915,8 @@ export async function validateReceiptInAuthorityBoundary(params: {
   if (!validation.valid) {
     return { validation };
   }
-  const receiptDigestSha256 = await computeReceiptDigestSha256(receipt);
+  const canonicalReceiptJson = canonicalJsonStringify(receipt);
+  const receiptDigestSha256 = await computeSha256Hex(canonicalReceiptJson);
   const token = Object.freeze({
     __brand: 'UOR_AUTHORITY_VALIDATED_RECEIPT_TOKEN_V1' as const,
     receiptId: receipt.receiptId,
@@ -930,6 +932,7 @@ export async function validateReceiptInAuthorityBoundary(params: {
   });
   AUTHORITY_TOKEN_REGISTRY.set(token, Object.freeze({
     receiptDigestSha256,
+    canonicalReceiptJson,
     subjectId,
     experimentId: receipt.experimentId,
     capabilityId: receipt.capabilityId,
@@ -1056,15 +1059,28 @@ export async function verifyAuthorityValidationToken(params: {
 }
 
 /**
- * Synchronous structural presence check against the module-private WeakMap.
- * Always pair with async `verifyAuthorityValidationToken` for full digest and
- * revocation binding.
+ * Synchronous structural & canonical-receipt equality check against the
+ * module-private WeakMap. When `receipt` is provided, rejects any tampered
+ * or substituted receipt clone even before async SHA-256 verification.
+ * Always pair with async `verifyAuthorityValidationToken` for full checks.
  */
 export function lookupAuthorityTokenSync(
-  token: unknown
+  token: unknown,
+  receipt?: EvidenceReceipt
 ): Readonly<InternalAuthorityRecord> | undefined {
   if (typeof token !== 'object' || token === null) return undefined;
-  return AUTHORITY_TOKEN_REGISTRY.get(token);
+  const record = AUTHORITY_TOKEN_REGISTRY.get(token);
+  if (!record) return undefined;
+  if (receipt !== undefined) {
+    try {
+      if (canonicalJsonStringify(receipt) !== record.canonicalReceiptJson) {
+        return undefined;
+      }
+    } catch {
+      return undefined;
+    }
+  }
+  return record;
 }
 
 /**

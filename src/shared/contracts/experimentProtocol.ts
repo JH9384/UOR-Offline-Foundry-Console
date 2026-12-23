@@ -171,8 +171,8 @@ export function evaluateExperimentTransition(
   }
 
   if (targetState === 'REPRODUCED') {
-    const authRecord = lookupAuthorityTokenSync(input.authorityToken);
     const r = input.receipt;
+    const authRecord = lookupAuthorityTokenSync(input.authorityToken, r);
     const isRevoked =
       !r ||
       r.revocationState !== 'ACTIVE' ||
@@ -184,6 +184,7 @@ export function evaluateExperimentTransition(
       authRecord?.receiptId === r?.receiptId &&
       authRecord?.experimentId === record.experimentId &&
       authRecord?.subjectId === record.experimentId &&
+      authRecord?.sourceRevision === record.sourceRevision &&
       authRecord?.policyVersion === expectedPolicy &&
       authRecord?.authenticatedExternal === true &&
       authRecord?.evidenceClass === 'INDEPENDENT_REPLAY';
@@ -209,8 +210,8 @@ export function evaluateExperimentTransition(
         reason: 'Deterministic local DEMO fixtures can never transition to QUALIFIED.',
       };
     }
-    const authRecord = lookupAuthorityTokenSync(input.authorityToken);
     const r = input.receipt;
+    const authRecord = lookupAuthorityTokenSync(input.authorityToken, r);
     const isRevoked =
       !r ||
       r.revocationState !== 'ACTIVE' ||
@@ -222,6 +223,7 @@ export function evaluateExperimentTransition(
       authRecord?.receiptId === r?.receiptId &&
       authRecord?.experimentId === record.experimentId &&
       authRecord?.subjectId === record.experimentId &&
+      authRecord?.sourceRevision === record.sourceRevision &&
       authRecord?.policyVersion === expectedPolicy &&
       authRecord?.authenticatedExternal === true &&
       !authRecord?.isSimulationOrBrowserLocal &&

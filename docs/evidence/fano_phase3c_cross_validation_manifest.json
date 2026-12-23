@@ -1,0 +1,326 @@
+{
+  "schema": "uor.foundry.fano-phase3c-cross-validation.v1",
+  "status": "MATCHED",
+  "verifiedChecks": 22,
+  "quotient": {
+    "schema": "uor.foundry.fano-quotient-gl32.v1",
+    "instrumentId": "instrument:fano-quotient-gl32",
+    "implementationId": "uor-fano-quotient-ts-ref/v1.0.0",
+    "sourcePin": "JH9384/W33-Theory@481f9cae97aa4619b4ad5dbe1c6366fc963916b5",
+    "origin": "BROWSER_LOCAL_COMPUTATION",
+    "summary": {
+      "stateCount": 16384,
+      "groupOrder": 168,
+      "classCount": 264,
+      "orbitSizePairs": [
+        [
+          1,
+          4
+        ],
+        [
+          7,
+          24
+        ],
+        [
+          21,
+          36
+        ],
+        [
+          28,
+          36
+        ],
+        [
+          42,
+          32
+        ],
+        [
+          84,
+          108
+        ],
+        [
+          168,
+          24
+        ]
+      ],
+      "totalStatesCovered": 16384,
+      "allOrbitStabilizerIdentitiesHold": true,
+      "canonicalRepMinimalityHolds": true,
+      "inducedEvolutionWellDefinedAll16384": true,
+      "inducedEvolutionViolations": 0,
+      "quotientImageCount": 20,
+      "quotientGardenOfEdenCount": 244,
+      "quotientFixedClassCount": 2,
+      "quotientPeriodTwoClassCount": 1,
+      "reachabilityCorrespondenceSampledPairs": 69696,
+      "reachabilityCorrespondenceHolds": true,
+      "reachabilityCorrespondenceMismatches": 0,
+      "isLosslessCompression": false,
+      "compressionDisclaimer": "Quotient projection V -> V/GL(3,2) is a symmetry reduction (16,384 states -> 264 equivalence classes), NOT arbitrary lossless compression: it preserves orbit identity and equivariant dynamics while discarding which individual element inside an orbit was selected. Exact state identities remain accessible via membersByOrbit lookup."
+    },
+    "classTableDigestSha256": "7e702db1563ae70a27ca74ff989fb966becb8c958cfb3468e853526ac9e4868b",
+    "outputDigestSha256": "a10e3d9c6eb4eb93faf7029de863672bccedd570a340b6aadb84fdb2ac167829"
+  },
+  "transforms": [
+    {
+      "id": "I",
+      "linearRank": 14,
+      "kernelSize": 1,
+      "imageSize": 16384,
+      "invertible": true,
+      "fixedPointCount": 16384,
+      "periodTwoCycleCount": 0,
+      "distinctCycleLengths": [
+        1
+      ],
+      "maxTransientLength": 0,
+      "preservesTotalWeight": true,
+      "preservesPointLineWeights": true,
+      "commutesWithA": true,
+      "equivariantUnderGL32": true
+    },
+    {
+      "id": "A",
+      "linearRank": 8,
+      "kernelSize": 64,
+      "imageSize": 256,
+      "invertible": false,
+      "fixedPointCount": 2,
+      "periodTwoCycleCount": 1,
+      "distinctCycleLengths": [
+        1,
+        2
+      ],
+      "maxTransientLength": 2,
+      "preservesTotalWeight": false,
+      "preservesPointLineWeights": false,
+      "commutesWithA": true,
+      "equivariantUnderGL32": true
+    },
+    {
+      "id": "A_PLUS_I",
+      "linearRank": 13,
+      "kernelSize": 2,
+      "imageSize": 8192,
+      "invertible": false,
+      "fixedPointCount": 64,
+      "periodTwoCycleCount": 2016,
+      "distinctCycleLengths": [
+        1,
+        2
+      ],
+      "maxTransientLength": 2,
+      "preservesTotalWeight": false,
+      "preservesPointLineWeights": false,
+      "commutesWithA": true,
+      "equivariantUnderGL32": true
+    },
+    {
+      "id": "A2",
+      "linearRank": 2,
+      "kernelSize": 4096,
+      "imageSize": 4,
+      "invertible": false,
+      "fixedPointCount": 4,
+      "periodTwoCycleCount": 0,
+      "distinctCycleLengths": [
+        1
+      ],
+      "maxTransientLength": 1,
+      "preservesTotalWeight": false,
+      "preservesPointLineWeights": false,
+      "commutesWithA": true,
+      "equivariantUnderGL32": true
+    },
+    {
+      "id": "G_ORDER2",
+      "linearRank": 14,
+      "kernelSize": 1,
+      "imageSize": 16384,
+      "invertible": true,
+      "fixedPointCount": 1024,
+      "periodTwoCycleCount": 7680,
+      "distinctCycleLengths": [
+        1,
+        2
+      ],
+      "maxTransientLength": 0,
+      "preservesTotalWeight": true,
+      "preservesPointLineWeights": true,
+      "commutesWithA": true,
+      "equivariantUnderGL32": false
+    },
+    {
+      "id": "G_ORDER7",
+      "linearRank": 14,
+      "kernelSize": 1,
+      "imageSize": 16384,
+      "invertible": true,
+      "fixedPointCount": 4,
+      "periodTwoCycleCount": 0,
+      "distinctCycleLengths": [
+        1,
+        7
+      ],
+      "maxTransientLength": 0,
+      "preservesTotalWeight": true,
+      "preservesPointLineWeights": true,
+      "commutesWithA": true,
+      "equivariantUnderGL32": false
+    },
+    {
+      "id": "P_PTS",
+      "linearRank": 7,
+      "kernelSize": 128,
+      "imageSize": 128,
+      "invertible": false,
+      "fixedPointCount": 128,
+      "periodTwoCycleCount": 0,
+      "distinctCycleLengths": [
+        1
+      ],
+      "maxTransientLength": 1,
+      "preservesTotalWeight": false,
+      "preservesPointLineWeights": false,
+      "commutesWithA": false,
+      "equivariantUnderGL32": true
+    },
+    {
+      "id": "P_LINES",
+      "linearRank": 7,
+      "kernelSize": 128,
+      "imageSize": 128,
+      "invertible": false,
+      "fixedPointCount": 128,
+      "periodTwoCycleCount": 0,
+      "distinctCycleLengths": [
+        1
+      ],
+      "maxTransientLength": 1,
+      "preservesTotalWeight": false,
+      "preservesPointLineWeights": false,
+      "commutesWithA": false,
+      "equivariantUnderGL32": true
+    },
+    {
+      "id": "T_P0",
+      "linearRank": 14,
+      "kernelSize": 1,
+      "imageSize": 16384,
+      "invertible": true,
+      "fixedPointCount": 0,
+      "periodTwoCycleCount": 8192,
+      "distinctCycleLengths": [
+        2
+      ],
+      "maxTransientLength": 0,
+      "preservesTotalWeight": false,
+      "preservesPointLineWeights": false,
+      "commutesWithA": false,
+      "equivariantUnderGL32": false
+    },
+    {
+      "id": "T_ALL",
+      "linearRank": 14,
+      "kernelSize": 1,
+      "imageSize": 16384,
+      "invertible": true,
+      "fixedPointCount": 0,
+      "periodTwoCycleCount": 8192,
+      "distinctCycleLengths": [
+        2
+      ],
+      "maxTransientLength": 0,
+      "preservesTotalWeight": false,
+      "preservesPointLineWeights": false,
+      "commutesWithA": true,
+      "equivariantUnderGL32": true
+    }
+  ],
+  "monoidA": {
+    "generatorIds": [
+      "A"
+    ],
+    "complete": true,
+    "truncated": false,
+    "elementCount": 4,
+    "rankDistributionPairs": [
+      [
+        2,
+        2
+      ],
+      [
+        8,
+        1
+      ],
+      [
+        14,
+        1
+      ]
+    ],
+    "invertibleCount": 1,
+    "idempotentCount": 2,
+    "zeroElementPresent": false,
+    "monoidDigestSha256": "53090141c39374ea05a4db32d54ae431457a210a58fbd27f0ea6bcf2ef23099b"
+  },
+  "monoidCore": {
+    "generatorIds": [
+      "A",
+      "A_PLUS_I",
+      "P_PTS",
+      "P_LINES"
+    ],
+    "complete": true,
+    "truncated": false,
+    "elementCount": 45,
+    "rankDistributionPairs": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        9
+      ],
+      [
+        2,
+        2
+      ],
+      [
+        3,
+        2
+      ],
+      [
+        4,
+        8
+      ],
+      [
+        6,
+        9
+      ],
+      [
+        7,
+        9
+      ],
+      [
+        8,
+        1
+      ],
+      [
+        12,
+        2
+      ],
+      [
+        13,
+        1
+      ],
+      [
+        14,
+        1
+      ]
+    ],
+    "invertibleCount": 1,
+    "idempotentCount": 24,
+    "zeroElementPresent": true,
+    "monoidDigestSha256": "0f4f46caac97195f446512c45a8d3e94f8028e501a315b0619a12170d4647375"
+  }
+}

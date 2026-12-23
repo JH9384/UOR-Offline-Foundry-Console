@@ -52,6 +52,9 @@ jobs:
       - name: Mandatory TS/Python Fano-Heawood GF(2)^14 parity automaton cross-validation (16,384 states, 168 automorphisms)
         run: npm run fano-heawood:cross-validate
 
+      - name: Mandatory TS/Python Phase 3C quotient, transformation algebra & operator monoid cross-validation
+        run: npm run fano-phase3c:cross-validate
+
       - name: Production Vite build
         run: npm run build
 

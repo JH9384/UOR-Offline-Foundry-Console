@@ -102,15 +102,25 @@ test.describe('Phase 2 Research & Instruments Browser Acceptance Suite', () => {
     await expect(compView.getByText(/KNOWLEDGE_TO_EXECUTION_FORBIDDEN/i).first()).toBeVisible();
     await expect(compView.getByText(/DOMAIN_MISMATCH/i).first()).toBeVisible();
 
-    // 7. Math Maze (Phase 3B Fano-Heawood GF(2)^14 Parity Automaton)
+    // 7. Math Maze (Phase 3C: Laboratory, Constrained Maze, Research & Verification)
     await page.getByRole('button', { name: 'Math Maze', exact: true }).click();
     const mazeView = page.getByTestId('math-maze-view');
     await expect(mazeView).toBeVisible();
+    await expect(mazeView.getByTestId('fano-line-6')).toHaveAttribute('data-line-kind', 'CIRCLE');
     await expect(mazeView.getByTestId('maze-goe-notice')).toBeVisible();
     await expect(mazeView.getByText(/14\/14 PASS/i)).toBeVisible();
     await mazeView.getByTestId('maze-apply-symmetry-btn').click();
     await mazeView.getByTestId('maze-step-forward-btn').click();
     await expect(mazeView.getByText(/ORBIT ≠ TRAJECTORY/i)).toBeVisible();
+    await mazeView.getByTestId('mode-tab-maze').click();
+    await expect(mazeView.getByTestId('mode-panel-maze')).toBeVisible();
+    await mazeView.getByTestId('maze-action-DOOR_A').click();
+    await mazeView.getByTestId('maze-action-DOOR_A').click();
+    await expect(mazeView.getByText(/GOAL REACHED/i)).toBeVisible();
+    await mazeView.getByTestId('mode-tab-research').click();
+    await expect(mazeView.getByTestId('mode-panel-research')).toBeVisible();
+    await expect(mazeView.getByText(/6 straight \+ 1 circle/i)).toBeVisible();
+    await expect(mazeView.getByText(/WP3 — Symmetry Quotient V \/ GL\(3,2\)/i)).toBeVisible();
 
     expect(monitors.externalRequests).toEqual([]);
     expect(monitors.pageErrors).toEqual([]);
