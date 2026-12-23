@@ -719,9 +719,10 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
     relevantPaths: [
       'README.md',
       'surfsense_local/backend/api/main.py',
+      'surfsense_local/backend/modules/health/router.py',
       'surfsense_local/backend/modules/workspaces/router.py',
       'surfsense_local/backend/modules/documents/router.py',
-      'surfsense_local/backend/modules/job_runs/router.py',
+      'surfsense_local/backend/modules/jobs/router.py',
       'surfsense_local/backend/modules/egress/router.py',
     ],
     licenseSpdx: 'Apache-2.0',
@@ -729,14 +730,14 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
       'Apache-2.0 License (MODSetter/SurfSense; surfsense_local v2.4.0 desktop FastAPI + SQLite + Huey backend).',
     documentedCapabilities: [
       'Self-hosted loopback FastAPI backend (`http://127.0.0.1:8000`) backed by SQLite (`surfsense.db`) and file-based Huey job queue (`huey.db`).',
-      'Workspace, document inventory, job-run inspection, and Docling local ingestion with hybrid BM25 + vector retrieval and citations.',
-      'Air-gapped egress policy router (`/egress`) controlling allowed outbound model/search providers.',
+      'Workspace (integer `workspace_id`), document inventory, document/workbook job-pack run inspection (`modules/jobs/router.py`), and Docling local ingestion with hybrid BM25 + vector retrieval.',
+      'Air-gapped egress policy router (`/egress` returning `list[DestinationRead]` with `{ destination, host, enabled, last_call_at }`).',
     ],
     intendedUorUse:
-      'Provide a read-only local knowledge, workspace, document, job-run, and egress inspection plane for UOR Offline Foundry while keeping ingestion, RAG synthesis, compiler dispatch, and release authority disabled.',
+      'Provide a read-only local knowledge, workspace, document, job-pack, and egress inspection plane strictly separate from execution providers (optional Windmill), AI providers, and verification authorities.',
     verificationMechanisms: [
-      'Server-side loopback-only read-only proxy (`/api/surfsense/*`) and `npm run surfsense:test` acceptance check.',
-      'Strict fail-closed health verification (`reachable`, `authenticated`, `permissionsValidated`, and `workspace === uor-offline-foundry`).',
+      'Server-side loopback-only + port-8000 read-only proxy (`/api/surfsense/*`) and `npm run surfsense:test` acceptance check.',
+      'Verified upstream commit `5d9e1294`: `api/main.py` provides `CORSMiddleware` only (no native bearer auth middleware), `GET /health` returns `{ status: "ok" }`, and no upstream `POST /intake/validate` route exists.',
     ],
     claimOrAcceptanceIds: ['SS-HEALTH', 'SS-WORKSPACES', 'SS-DOCUMENTS', 'SS-JOB-RUNS', 'SS-EGRESS'],
     claims: [

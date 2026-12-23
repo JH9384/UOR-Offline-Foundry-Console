@@ -46,13 +46,27 @@ The `Source Review & Compliance` panel (accessible in `Verify & Release` and the
 
 ---
 
-## 2. Five-Layer Architecture
+## 2. Modular Four-Plane Provider Separation & Five-Layer Architecture
 
-1. **Studio Presentation** (`src/shared/components/`, `src/shared/components/studio/`, `src/shared/components/views/`): Conversational workspace, element-referenced live sandbox preview, simulated build stage inspector, independent verify/release panels, and Advanced Console views.
+Knowledge retrieval and computational execution are strictly separated responsibilities (`src/shared/contracts/foundryProviders.ts`). SurfSense does **not** replace Windmill's orchestration, compiler execution, workflow dispatch, or experiment execution roles:
+
+- **Knowledge Providers (`surfsense-local`)**: Read-only workspaces, documents, document/workbook job-pack inspection (`modules/jobs/router.py`), and egress policy on `http://127.0.0.1:8000` (exact port enforced). Never executes workflows or establishes truth.
+- **Execution Providers (`windmill-local`, optional)**: Recovered contract from `c309aba1b7bbeb7993ab3d6596d40c2c7d04dcc3` (`src/shared/adapters/windmillOptionalExecutionAdapter.ts`, `http://127.0.0.1:8080`, exact port enforced). Default `OPTIONAL_UNBOUND` with execution, compiler dispatch, triggers, and release authority disabled.
+- **Advisory AI Providers (`lm-studio-local`, `mock-preview-chat`)**: Advisory drafts/explanations only; never mutate authoritative state or verify claims.
+- **Verification Authorities (`uor-independent-verifier`)**: Policy evaluation, digest/revision binding, and strict human release governance.
+
+Extensible domain contracts built on these interfaces:
+- **Universal Capability Registry (`src/shared/contracts/capabilityRegistry.ts`)** — `uor.foundry.capability-registry.v1`, cataloging all 10 pinned sources, optional `windmill-local`, and migrated Verdant AQM `AQ-01..AQ-23` claims (with all 14 discrepancies preserved).
+- **Universal Experiment Protocol (`src/shared/contracts/experimentProtocol.ts`)** — `uor.foundry.experiment-protocol.v1`, with non-destructive negative outcomes and `executionEnabled: false` default.
+
+Layers:
+1. **Studio Presentation** (`src/shared/components/`, `src/shared/components/studio/`, `src/shared/components/views/`): Conversational workspace, element-referenced live sandbox preview, simulated build stage inspector, independent verify/release panels, and Advanced Console views (100% offline system font stacks — zero external font CDNs).
 2. **Project, Conversation & Durable Local Services** (`src/shared/services/foundryService.ts`, `src/shared/services/durableLocalStore.ts`, `src/shared/services/syncService.ts`): Project creation/templates, conversation threads, approval-gated diffs, undo/redo + named checkpoints, IndexedDB (`uor_foundry_durable_v1`) + `localStorage` (`uor_foundry_console_state_v2`) caching, and allowlisted exports.
 3. **AI & Preview Adapters** (`src/shared/adapters/chatProviderAdapter.ts`, `src/shared/adapters/artifactPreviewAdapter.ts`): Abortable chunked streaming (`MockPreviewChatProvider` in `DEMO`; `SurfSenseLocalRagChatProvider` fail-closed contract for `LOCAL`), plus sandboxed previews (`DEMO | DRAFT | BUILT | VERIFIED | UNAVAILABLE`).
-4. **SurfSense Local Read-Only Adapters** (`src/shared/adapters/surfsenseAdapter.ts`, `src/shared/adapters/surfsenseCommandRegistry.ts`, `src/shared/adapters/surfsenseExecutionService.ts`, `src/shared/adapters/surfsenseLocalReadOnlyAdapter.ts`): Targets workspace `uor-offline-foundry` at `http://127.0.0.1:8000` with server-side-only `SURFSENSE_API_TOKEN`, loopback-only outbound calls, `redirect: 'error'`, and read-only `/api/surfsense/*` Vite middleware (plus non-executing `POST /api/surfsense/intake/validate`).
+4. **Provider-Separated Local Adapters** (`src/shared/adapters/surfsense*.ts` on `:8000`, `src/shared/adapters/windmillOptionalExecutionAdapter.ts` on `:8080`): Loopback-only, exact-port-enforced, server-side-only tokens, `redirect: 'error'`.
 5. **Independent Verification & Release Authority** (`src/shared/services/verificationAuthorityService.ts`): Versioned policy enforcement (`VERIFICATION_POLICIES`), evidence authenticity checks, digest/revision binding, and strict human `APPROVED_FOR_RELEASE` (`PRODUCTION_RELEASE`) governance.
+
+See [`docs/WINDMILL_TO_SURFSENSE_MIGRATION_AUDIT.md`](docs/WINDMILL_TO_SURFSENSE_MIGRATION_AUDIT.md) for the complete `c309aba1` → `15acc434` capability matrix and verified upstream SurfSense router contracts (`5d9e1294`).
 
 ---
 

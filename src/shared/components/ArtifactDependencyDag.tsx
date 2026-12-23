@@ -269,7 +269,7 @@ export const ArtifactDependencyDag: React.FC<ArtifactDependencyDagProps> = ({
               y={16}
               fill="#64748B"
               fontSize="9"
-              fontFamily="JetBrains Mono, monospace"
+              fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
               letterSpacing="0.06em"
             >
               {col.label}
@@ -335,7 +335,7 @@ export const ArtifactDependencyDag: React.FC<ArtifactDependencyDagProps> = ({
                   fill={node.tone === 'amber' ? '#FCD34D' : isSelected ? '#93C5FD' : '#94A3B8'}
                   fontSize="10"
                   fontWeight="600"
-                  fontFamily="Plus Jakarta Sans, sans-serif"
+                  fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
                 >
                   {node.title}
                 </text>
@@ -344,7 +344,7 @@ export const ArtifactDependencyDag: React.FC<ArtifactDependencyDagProps> = ({
                   y={38}
                   fill="#E2E8F0"
                   fontSize="10.5"
-                  fontFamily="JetBrains Mono, monospace"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace"
                 >
                   {truncateMiddle(node.subtitle, 24)}
                 </text>

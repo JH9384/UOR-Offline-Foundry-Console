@@ -10,8 +10,8 @@ function attachSafetyMonitors(page: Page) {
   page.on('console', (msg) => {
     if (msg.type() === 'error') {
       const text = msg.text();
-      // Ignore offline/font warnings when simulating browser offline mode
-      if (!text.includes('ERR_INTERNET_DISCONNECTED') && !text.includes('fonts.googleapis.com')) {
+      // Ignore offline network disconnect messages when simulating browser offline mode
+      if (!text.includes('ERR_INTERNET_DISCONNECTED')) {
         consoleErrors.push(text);
       }
     }
@@ -31,10 +31,8 @@ function attachSafetyMonitors(page: Page) {
     ) {
       return;
     }
-    // Google Fonts link in index.html may fire online; fail if app code calls any API/cloud/SurfSense endpoint
-    if (!url.startsWith('https://fonts.googleapis.com') && !url.startsWith('https://fonts.gstatic.com')) {
-      externalRequests.push(url);
-    }
+    // Fail on ANY external request (including fonts/CDNs/APIs) to enforce offline qualification
+    externalRequests.push(url);
   });
 
   return { consoleErrors, pageErrors, externalRequests };

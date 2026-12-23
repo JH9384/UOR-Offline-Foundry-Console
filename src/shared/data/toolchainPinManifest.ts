@@ -1,4 +1,4 @@
-import { ReviewedSourceId } from '../types/foundry.ts';
+import type { ReviewedSourceId } from '../types/foundry.ts';
 
 /**
  * Authoritative Pinned Source & Toolchain Manifest (Reconciled against live GitHub remotes).

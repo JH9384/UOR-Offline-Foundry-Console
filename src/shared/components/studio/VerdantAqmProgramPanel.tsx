@@ -100,6 +100,7 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
           claim.formalLeanTheoremName,
           claim.canonicalModelIdsTomlDescription,
           claim.docsAndConformanceSurfaceDescription,
+          claim.inconsistencySeverity ?? '',
           claim.inconsistencySummary ?? '',
         ]
           .join(' ')

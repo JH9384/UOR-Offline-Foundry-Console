@@ -43,14 +43,20 @@ export function redactServerSurfSenseToken(text: string, token?: string): string
 }
 
 export function validateServerLoopbackOrigin(
-  baseUrl: string = SURFSENSE_TARGET_CONFIG.baseUrl
+  baseUrl: string = SURFSENSE_TARGET_CONFIG.baseUrl,
+  expectedPort: string = '8000'
 ): string {
   let parsed: URL;
   try {
     parsed = new URL(baseUrl);
   } catch {
     throw new Error(
-      `Invalid SurfSense base URL "${baseUrl}". Expected "${SURFSENSE_TARGET_CONFIG.baseUrl}".`
+      `Invalid SurfSense base URL "${baseUrl}". Expected "http://127.0.0.1:${expectedPort}".`
+    );
+  }
+  if (parsed.username || parsed.password) {
+    throw new Error(
+      `Refused credential-bearing SurfSense endpoint "${baseUrl}". Credentials are not permitted in loopback URLs.`
     );
   }
   if (
@@ -58,7 +64,17 @@ export function validateServerLoopbackOrigin(
     (parsed.hostname !== '127.0.0.1' && parsed.hostname !== 'localhost')
   ) {
     throw new Error(
-      `Refused non-loopback SurfSense endpoint "${baseUrl}". Server adapter only permits http://127.0.0.1:8000 or http://localhost:8000.`
+      `Refused non-loopback SurfSense endpoint "${baseUrl}". Server adapter only permits http://127.0.0.1:${expectedPort} or http://localhost:${expectedPort}.`
+    );
+  }
+  if (parsed.port !== expectedPort) {
+    throw new Error(
+      `Refused unexpected port on SurfSense endpoint "${baseUrl}". Server adapter only permits port ${expectedPort} (got "${parsed.port || 'default'}").`
+    );
+  }
+  if (parsed.search || parsed.hash || (parsed.pathname !== '/' && parsed.pathname !== '')) {
+    throw new Error(
+      `Refused SurfSense base URL with extra path, query, or fragment "${baseUrl}". Provide origin only (http://127.0.0.1:${expectedPort}).`
     );
   }
   return parsed.origin;

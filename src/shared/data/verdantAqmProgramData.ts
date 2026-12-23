@@ -1,10 +1,10 @@
-import {
+import type {
   VerdantBenchmarkPlanRecord,
   VerdantCapabilityClaimRecord,
   VerdantEvidenceClass,
   VerdantExperimentDefinition,
   VerdantUtqcHonestyTier,
-} from '../types/foundry';
+} from '../types/foundry.ts';
 
 /**
  * Authoritative UOR × Verdant AQM Product Program — Phase 1 Governance & Qualification Register.

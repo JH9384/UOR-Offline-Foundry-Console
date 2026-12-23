@@ -30,9 +30,10 @@ export const SURFSENSE_TARGET_CONFIG: SurfSenseRuntimeTarget = {
   pinnedCommitSha: '5d9e1294f59d58e8f037072fff5501885380101c',
   apiContractSources: [
     'MODSetter/SurfSense: surfsense_local/backend/api/main.py',
+    'MODSetter/SurfSense: surfsense_local/backend/modules/health/router.py',
     'MODSetter/SurfSense: surfsense_local/backend/modules/workspaces/router.py',
     'MODSetter/SurfSense: surfsense_local/backend/modules/documents/router.py',
-    'MODSetter/SurfSense: surfsense_local/backend/modules/job_runs/router.py',
+    'MODSetter/SurfSense: surfsense_local/backend/modules/jobs/router.py',
     'MODSetter/SurfSense: surfsense_local/backend/modules/egress/router.py',
   ],
 };

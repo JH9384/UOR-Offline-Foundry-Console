@@ -12,7 +12,7 @@ function attachSafetyMonitors(page: Page) {
   page.on('console', (msg) => {
     if (msg.type() === 'error') {
       const text = msg.text();
-      if (!text.includes('ERR_INTERNET_DISCONNECTED') && !text.includes('fonts.googleapis.com')) {
+      if (!text.includes('ERR_INTERNET_DISCONNECTED')) {
         consoleErrors.push(text);
       }
     }
@@ -32,12 +32,7 @@ function attachSafetyMonitors(page: Page) {
     ) {
       return;
     }
-    if (
-      !url.startsWith('https://fonts.googleapis.com') &&
-      !url.startsWith('https://fonts.gstatic.com')
-    ) {
-      externalRequests.push(url);
-    }
+    externalRequests.push(url);
   });
 
   return { consoleErrors, pageErrors, externalRequests };
