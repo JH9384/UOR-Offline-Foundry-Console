@@ -14,6 +14,12 @@ const SECTION_TITLES: Record<NavigationSectionId, string> = {
   approvals: 'Approvals & Governance',
   connections: 'System Connections',
   repositories: 'Repository References',
+  'capability-explorer': 'Capability Explorer',
+  'experiment-studio': 'Experiment Studio',
+  'math-lab': 'Mathematical Laboratory',
+  'evidence-journal': 'Evidence Journal',
+  'research-dynamics': 'Research Dynamics',
+  'composition-planner': 'Composition Planner',
 };
 
 interface TopBarProps {

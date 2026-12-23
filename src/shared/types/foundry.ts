@@ -8,7 +8,13 @@ export type NavigationSectionId =
   | 'artifacts'
   | 'approvals'
   | 'connections'
-  | 'repositories';
+  | 'repositories'
+  | 'capability-explorer'
+  | 'experiment-studio'
+  | 'math-lab'
+  | 'evidence-journal'
+  | 'research-dynamics'
+  | 'composition-planner';
 
 /**
  * Epistemic classification required across all console claims and integrations.

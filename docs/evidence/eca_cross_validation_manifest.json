@@ -1,0 +1,434 @@
+{
+  "schema": "uor.foundry.eca-cross-validation.v1",
+  "generatedAt": "2026-12-23T02:40:27.960Z",
+  "qualifiedExternalRuntime": false,
+  "note": "Actual independent execution comparison of TypeScript (Node) and Python 3 reference engines inside the build environment. Does NOT claim Mac Studio, Windmill, SurfSense, LM Studio, or quantum runtime qualification.",
+  "vectorCount": 8,
+  "allVectorsReproduced": true,
+  "comparisons": [
+    {
+      "vectorId": "vec-rule0-zero-gen",
+      "category": "BOUNDARY",
+      "description": "Rule 0 with zero generations (identity history of length 1).",
+      "comparison": {
+        "reproduced": true,
+        "distinctImplementations": true,
+        "inputDigestMatched": true,
+        "historyDigestMatched": true,
+        "outputDigestMatched": true,
+        "reason": "Cross-validated: \"uor-eca-ts-ref/v1.0.0\" and \"uor-eca-python-ref/v1.0.0\" matched input, history, and output SHA-256 digests identically."
+      },
+      "tsManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-ts-ref/v1.0.0",
+        "origin": "BROWSER_LOCAL_COMPUTATION",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 0,
+          "width": 9,
+          "generations": 0,
+          "boundary": "FIXED_ZERO",
+          "initialState": "000010000"
+        },
+        "inputDigestSha256": "f005209449cfb0468b73a2fee6d67c826bc6934ad35abbbcfd080d846998f2e0",
+        "historyDigestSha256": "70c60b7fbac100ef5b2bd6380fe91dc98f33ec27f065dd4d667107a855977cdc",
+        "outputDigestSha256": "5dccfe7ca1d6cc7b80f9f99fca877714f6f12ccf58610e38d5dcf29bdd28bd8d",
+        "finalState": "000010000",
+        "finalActiveCount": 1,
+        "finalDensity": 0.1111111111,
+        "globalShannonBits": 0.5032583348
+      },
+      "pyManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-python-ref/v1.0.0",
+        "origin": "PYTHON_REFERENCE_ENGINE",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 0,
+          "width": 9,
+          "generations": 0,
+          "boundary": "FIXED_ZERO",
+          "initialState": "000010000"
+        },
+        "inputDigestSha256": "f005209449cfb0468b73a2fee6d67c826bc6934ad35abbbcfd080d846998f2e0",
+        "historyDigestSha256": "70c60b7fbac100ef5b2bd6380fe91dc98f33ec27f065dd4d667107a855977cdc",
+        "outputDigestSha256": "5dccfe7ca1d6cc7b80f9f99fca877714f6f12ccf58610e38d5dcf29bdd28bd8d",
+        "finalState": "000010000",
+        "finalActiveCount": 1,
+        "finalDensity": 0.1111111111,
+        "globalShannonBits": 0.5032583348
+      }
+    },
+    {
+      "vectorId": "vec-rule255-width1-periodic",
+      "category": "BOUNDARY",
+      "description": "Width-1 lattice under Rule 255 with periodic boundary.",
+      "comparison": {
+        "reproduced": true,
+        "distinctImplementations": true,
+        "inputDigestMatched": true,
+        "historyDigestMatched": true,
+        "outputDigestMatched": true,
+        "reason": "Cross-validated: \"uor-eca-ts-ref/v1.0.0\" and \"uor-eca-python-ref/v1.0.0\" matched input, history, and output SHA-256 digests identically."
+      },
+      "tsManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-ts-ref/v1.0.0",
+        "origin": "BROWSER_LOCAL_COMPUTATION",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 255,
+          "width": 1,
+          "generations": 5,
+          "boundary": "PERIODIC",
+          "initialState": "0"
+        },
+        "inputDigestSha256": "7967bec7c5cdc5839ffd6694bda1c4e832ea6b167733f0c34f2c5b7cc3d78c8a",
+        "historyDigestSha256": "2786096f078f62523cbdd56325f842fd245278e4b612f7c66f7deb0a0c6aefb6",
+        "outputDigestSha256": "e5f23e2df8b1d0acfaae6ff1233d9960c4bd0d9662c5d8cd0256cefc3e0390a9",
+        "finalState": "1",
+        "finalActiveCount": 1,
+        "finalDensity": 1,
+        "globalShannonBits": 0.6500224216
+      },
+      "pyManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-python-ref/v1.0.0",
+        "origin": "PYTHON_REFERENCE_ENGINE",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 255,
+          "width": 1,
+          "generations": 5,
+          "boundary": "PERIODIC",
+          "initialState": "0"
+        },
+        "inputDigestSha256": "7967bec7c5cdc5839ffd6694bda1c4e832ea6b167733f0c34f2c5b7cc3d78c8a",
+        "historyDigestSha256": "2786096f078f62523cbdd56325f842fd245278e4b612f7c66f7deb0a0c6aefb6",
+        "outputDigestSha256": "e5f23e2df8b1d0acfaae6ff1233d9960c4bd0d9662c5d8cd0256cefc3e0390a9",
+        "finalState": "1",
+        "finalActiveCount": 1,
+        "finalDensity": 1,
+        "globalShannonBits": 0.6500224216
+      }
+    },
+    {
+      "vectorId": "vec-rule30-fixed-zero",
+      "category": "CLASS_REFERENCE",
+      "description": "Wolfram Rule 30 centered impulse, width 31, 16 generations, fixed-zero boundary.",
+      "comparison": {
+        "reproduced": true,
+        "distinctImplementations": true,
+        "inputDigestMatched": true,
+        "historyDigestMatched": true,
+        "outputDigestMatched": true,
+        "reason": "Cross-validated: \"uor-eca-ts-ref/v1.0.0\" and \"uor-eca-python-ref/v1.0.0\" matched input, history, and output SHA-256 digests identically."
+      },
+      "tsManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-ts-ref/v1.0.0",
+        "origin": "BROWSER_LOCAL_COMPUTATION",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 30,
+          "width": 31,
+          "generations": 16,
+          "boundary": "FIXED_ZERO",
+          "initialState": "0000000000000001000000000000000"
+        },
+        "inputDigestSha256": "993dc43a84b50969c91fa3a5b63cf2d317082ef8ef23e2a97f62649deeaecb0a",
+        "historyDigestSha256": "3f06068f49cd46b75dec20cb85c2e20b8577860ece28a19e92ef7716edf40c7e",
+        "outputDigestSha256": "349e292f379c2e1dae9417ab31e8a8d8c29ce6c5f53233c464bdac739811714c",
+        "finalState": "1001000111001111010000111000000",
+        "finalActiveCount": 13,
+        "finalDensity": 0.4193548387,
+        "globalShannonBits": 0.8988504034
+      },
+      "pyManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-python-ref/v1.0.0",
+        "origin": "PYTHON_REFERENCE_ENGINE",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 30,
+          "width": 31,
+          "generations": 16,
+          "boundary": "FIXED_ZERO",
+          "initialState": "0000000000000001000000000000000"
+        },
+        "inputDigestSha256": "993dc43a84b50969c91fa3a5b63cf2d317082ef8ef23e2a97f62649deeaecb0a",
+        "historyDigestSha256": "3f06068f49cd46b75dec20cb85c2e20b8577860ece28a19e92ef7716edf40c7e",
+        "outputDigestSha256": "349e292f379c2e1dae9417ab31e8a8d8c29ce6c5f53233c464bdac739811714c",
+        "finalState": "1001000111001111010000111000000",
+        "finalActiveCount": 13,
+        "finalDensity": 0.4193548387,
+        "globalShannonBits": 0.8988504034
+      }
+    },
+    {
+      "vectorId": "vec-rule90-periodic",
+      "category": "CLASS_REFERENCE",
+      "description": "Additive Sierpinski Rule 90, width 32, 16 generations, periodic boundary.",
+      "comparison": {
+        "reproduced": true,
+        "distinctImplementations": true,
+        "inputDigestMatched": true,
+        "historyDigestMatched": true,
+        "outputDigestMatched": true,
+        "reason": "Cross-validated: \"uor-eca-ts-ref/v1.0.0\" and \"uor-eca-python-ref/v1.0.0\" matched input, history, and output SHA-256 digests identically."
+      },
+      "tsManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-ts-ref/v1.0.0",
+        "origin": "BROWSER_LOCAL_COMPUTATION",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 90,
+          "width": 32,
+          "generations": 16,
+          "boundary": "PERIODIC",
+          "initialState": "00000000000000001000000000000000"
+        },
+        "inputDigestSha256": "721a7798fb9298b136a4524d865dac215c432acce9e3db382ea1ef236aaf2b93",
+        "historyDigestSha256": "d723cacc9561e47f8369b366130239d666432d1ef235a9ea8fb8d67ab7a17303",
+        "outputDigestSha256": "24940b746712278b42f837b4000c8d7aeae37fd7f052c50f3ec1540b554dc7b6",
+        "finalState": "00000000000000000000000000000000",
+        "finalActiveCount": 0,
+        "finalDensity": 0,
+        "globalShannonBits": 0.6070732977
+      },
+      "pyManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-python-ref/v1.0.0",
+        "origin": "PYTHON_REFERENCE_ENGINE",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 90,
+          "width": 32,
+          "generations": 16,
+          "boundary": "PERIODIC",
+          "initialState": "00000000000000001000000000000000"
+        },
+        "inputDigestSha256": "721a7798fb9298b136a4524d865dac215c432acce9e3db382ea1ef236aaf2b93",
+        "historyDigestSha256": "d723cacc9561e47f8369b366130239d666432d1ef235a9ea8fb8d67ab7a17303",
+        "outputDigestSha256": "24940b746712278b42f837b4000c8d7aeae37fd7f052c50f3ec1540b554dc7b6",
+        "finalState": "00000000000000000000000000000000",
+        "finalActiveCount": 0,
+        "finalDensity": 0,
+        "globalShannonBits": 0.6070732977
+      }
+    },
+    {
+      "vectorId": "vec-rule110-periodic",
+      "category": "CLASS_REFERENCE",
+      "description": "Turing-complete Rule 110, width 25, 20 generations, periodic boundary.",
+      "comparison": {
+        "reproduced": true,
+        "distinctImplementations": true,
+        "inputDigestMatched": true,
+        "historyDigestMatched": true,
+        "outputDigestMatched": true,
+        "reason": "Cross-validated: \"uor-eca-ts-ref/v1.0.0\" and \"uor-eca-python-ref/v1.0.0\" matched input, history, and output SHA-256 digests identically."
+      },
+      "tsManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-ts-ref/v1.0.0",
+        "origin": "BROWSER_LOCAL_COMPUTATION",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 110,
+          "width": 25,
+          "generations": 20,
+          "boundary": "PERIODIC",
+          "initialState": "0000000000001001101110000"
+        },
+        "inputDigestSha256": "1c42dc753fd24a7238d63d3984b5f852eb3eab9b72ba0cc3188f412d7d18caa9",
+        "historyDigestSha256": "4cb80fd6821f5e46c5ec82ff5a7bd5a26d49ca56f5ef7090a5693acaff2090b0",
+        "outputDigestSha256": "05eb705a6bfba0317c74a978d28a6a3e174015485143066801789aa5ac2d519a",
+        "finalState": "1100011111111000111011010",
+        "finalActiveCount": 16,
+        "finalDensity": 0.64,
+        "globalShannonBits": 0.9942110041
+      },
+      "pyManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-python-ref/v1.0.0",
+        "origin": "PYTHON_REFERENCE_ENGINE",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 110,
+          "width": 25,
+          "generations": 20,
+          "boundary": "PERIODIC",
+          "initialState": "0000000000001001101110000"
+        },
+        "inputDigestSha256": "1c42dc753fd24a7238d63d3984b5f852eb3eab9b72ba0cc3188f412d7d18caa9",
+        "historyDigestSha256": "4cb80fd6821f5e46c5ec82ff5a7bd5a26d49ca56f5ef7090a5693acaff2090b0",
+        "outputDigestSha256": "05eb705a6bfba0317c74a978d28a6a3e174015485143066801789aa5ac2d519a",
+        "finalState": "1100011111111000111011010",
+        "finalActiveCount": 16,
+        "finalDensity": 0.64,
+        "globalShannonBits": 0.9942110041
+      }
+    },
+    {
+      "vectorId": "vec-rule184-conservation",
+      "category": "CONSERVATION",
+      "description": "Traffic-flow Rule 184 preserving Hamming weight on periodic ring.",
+      "comparison": {
+        "reproduced": true,
+        "distinctImplementations": true,
+        "inputDigestMatched": true,
+        "historyDigestMatched": true,
+        "outputDigestMatched": true,
+        "reason": "Cross-validated: \"uor-eca-ts-ref/v1.0.0\" and \"uor-eca-python-ref/v1.0.0\" matched input, history, and output SHA-256 digests identically."
+      },
+      "tsManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-ts-ref/v1.0.0",
+        "origin": "BROWSER_LOCAL_COMPUTATION",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 184,
+          "width": 24,
+          "generations": 18,
+          "boundary": "PERIODIC",
+          "initialState": "101100100111000101010010"
+        },
+        "inputDigestSha256": "af858b2e1d30f61219aa3756b8fde4750b5304060090f450d2e621463bad8506",
+        "historyDigestSha256": "be39bed305b1d87264a886b96511f41e030c7b18997eb5e0acabae45c14d241c",
+        "outputDigestSha256": "1af78a39539aeaa79c411d5d625d8148a1174017f2b7d6e6c247ac813290963f",
+        "finalState": "010101000101010101010101",
+        "finalActiveCount": 11,
+        "finalDensity": 0.4583333333,
+        "globalShannonBits": 0.9949848282
+      },
+      "pyManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-python-ref/v1.0.0",
+        "origin": "PYTHON_REFERENCE_ENGINE",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 184,
+          "width": 24,
+          "generations": 18,
+          "boundary": "PERIODIC",
+          "initialState": "101100100111000101010010"
+        },
+        "inputDigestSha256": "af858b2e1d30f61219aa3756b8fde4750b5304060090f450d2e621463bad8506",
+        "historyDigestSha256": "be39bed305b1d87264a886b96511f41e030c7b18997eb5e0acabae45c14d241c",
+        "outputDigestSha256": "1af78a39539aeaa79c411d5d625d8148a1174017f2b7d6e6c247ac813290963f",
+        "finalState": "010101000101010101010101",
+        "finalActiveCount": 11,
+        "finalDensity": 0.4583333333,
+        "globalShannonBits": 0.9949848282
+      }
+    },
+    {
+      "vectorId": "vec-rand-rule73-seed1337",
+      "category": "RANDOMIZED_DETERMINISTIC",
+      "description": "Deterministic seeded random initial state (seed 1337) under Rule 73.",
+      "comparison": {
+        "reproduced": true,
+        "distinctImplementations": true,
+        "inputDigestMatched": true,
+        "historyDigestMatched": true,
+        "outputDigestMatched": true,
+        "reason": "Cross-validated: \"uor-eca-ts-ref/v1.0.0\" and \"uor-eca-python-ref/v1.0.0\" matched input, history, and output SHA-256 digests identically."
+      },
+      "tsManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-ts-ref/v1.0.0",
+        "origin": "BROWSER_LOCAL_COMPUTATION",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 73,
+          "width": 37,
+          "generations": 24,
+          "boundary": "PERIODIC",
+          "initialState": "0110000110100010101100000011000011111"
+        },
+        "inputDigestSha256": "5e708c0818d2fd4f4f844e9b1deea26164cfa94b6c38d098a51f7c7044d2420e",
+        "historyDigestSha256": "1b9a1c38ceaf58ac63425b28f8a45b26bec739ad70a98a08c74212f3bbc38542",
+        "outputDigestSha256": "db22e976caef9231f0376ec6a514b0261b23a16b907ad1480a96de613279cb8e",
+        "finalState": "0110110110100010101100000011011000100",
+        "finalActiveCount": 16,
+        "finalDensity": 0.4324324324,
+        "globalShannonBits": 0.9998575173
+      },
+      "pyManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-python-ref/v1.0.0",
+        "origin": "PYTHON_REFERENCE_ENGINE",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 73,
+          "width": 37,
+          "generations": 24,
+          "boundary": "PERIODIC",
+          "initialState": "0110000110100010101100000011000011111"
+        },
+        "inputDigestSha256": "5e708c0818d2fd4f4f844e9b1deea26164cfa94b6c38d098a51f7c7044d2420e",
+        "historyDigestSha256": "1b9a1c38ceaf58ac63425b28f8a45b26bec739ad70a98a08c74212f3bbc38542",
+        "outputDigestSha256": "db22e976caef9231f0376ec6a514b0261b23a16b907ad1480a96de613279cb8e",
+        "finalState": "0110110110100010101100000011011000100",
+        "finalActiveCount": 16,
+        "finalDensity": 0.4324324324,
+        "globalShannonBits": 0.9998575173
+      }
+    },
+    {
+      "vectorId": "vec-rand-rule150-seed9001",
+      "category": "RANDOMIZED_DETERMINISTIC",
+      "description": "Deterministic seeded random initial state (seed 9001) under Rule 150.",
+      "comparison": {
+        "reproduced": true,
+        "distinctImplementations": true,
+        "inputDigestMatched": true,
+        "historyDigestMatched": true,
+        "outputDigestMatched": true,
+        "reason": "Cross-validated: \"uor-eca-ts-ref/v1.0.0\" and \"uor-eca-python-ref/v1.0.0\" matched input, history, and output SHA-256 digests identically."
+      },
+      "tsManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-ts-ref/v1.0.0",
+        "origin": "BROWSER_LOCAL_COMPUTATION",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 150,
+          "width": 29,
+          "generations": 20,
+          "boundary": "FIXED_ZERO",
+          "initialState": "00000101111100110111110010001"
+        },
+        "inputDigestSha256": "f3c84d4a13faab5c332eec14499d69b47af7e909acdfa8684afc8842feffd98c",
+        "historyDigestSha256": "ce860266137baacacc748e4ee19baa9b2bbab9290b61153c876fa803e145bdac",
+        "outputDigestSha256": "6f355f6665094aac58c1fe9e9803df37a5f91d8a6e4bad555aea1dd140d0347c",
+        "finalState": "01101011110011110010000101000",
+        "finalActiveCount": 14,
+        "finalDensity": 0.4827586207,
+        "globalShannonBits": 0.999904695
+      },
+      "pyManifest": {
+        "schema": "uor.foundry.eca-evidence-manifest.v1",
+        "implementationId": "uor-eca-python-ref/v1.0.0",
+        "origin": "PYTHON_REFERENCE_ENGINE",
+        "qualifiedExternalExecution": false,
+        "config": {
+          "rule": 150,
+          "width": 29,
+          "generations": 20,
+          "boundary": "FIXED_ZERO",
+          "initialState": "00000101111100110111110010001"
+        },
+        "inputDigestSha256": "f3c84d4a13faab5c332eec14499d69b47af7e909acdfa8684afc8842feffd98c",
+        "historyDigestSha256": "ce860266137baacacc748e4ee19baa9b2bbab9290b61153c876fa803e145bdac",
+        "outputDigestSha256": "6f355f6665094aac58c1fe9e9803df37a5f91d8a6e4bad555aea1dd140d0347c",
+        "finalState": "01101011110011110010000101000",
+        "finalActiveCount": 14,
+        "finalDensity": 0.4827586207,
+        "globalShannonBits": 0.999904695
+      }
+    }
+  ]
+}

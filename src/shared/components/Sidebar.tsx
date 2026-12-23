@@ -4,12 +4,17 @@ import {
   ArrowLeft,
   BookOpen,
   Bot,
+  Compass,
+  Cpu,
+  FlaskConical,
   FolderKanban,
   GitBranch,
+  GitMerge,
   Layers,
   PackageCheck,
   PlugZap,
   Scale,
+  ScrollText,
   ShieldCheck,
   X,
 } from 'lucide-react';
@@ -20,7 +25,7 @@ interface NavItem {
   id: NavigationSectionId;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
-  group: 'operations' | 'governance' | 'infrastructure';
+  group: 'operations' | 'governance' | 'science' | 'infrastructure';
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -31,6 +36,12 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'compliance', label: 'Source Review & Compliance', icon: Layers, group: 'governance' },
   { id: 'artifacts', label: 'Artifacts & Provenance', icon: PackageCheck, group: 'governance' },
   { id: 'approvals', label: 'Approvals & Governance', icon: Scale, group: 'governance' },
+  { id: 'capability-explorer', label: 'Capability Explorer', icon: Compass, group: 'science' },
+  { id: 'experiment-studio', label: 'Experiment Studio', icon: FlaskConical, group: 'science' },
+  { id: 'math-lab', label: 'Mathematical Laboratory', icon: Cpu, group: 'science' },
+  { id: 'evidence-journal', label: 'Evidence Journal', icon: ScrollText, group: 'science' },
+  { id: 'research-dynamics', label: 'Research Dynamics', icon: Activity, group: 'science' },
+  { id: 'composition-planner', label: 'Composition Planner', icon: GitMerge, group: 'science' },
   { id: 'ai-assistance', label: 'AI Assistance', icon: Bot, group: 'infrastructure' },
   { id: 'connections', label: 'System Connections', icon: PlugZap, group: 'infrastructure' },
   { id: 'repositories', label: 'Repository References', icon: BookOpen, group: 'infrastructure' },
@@ -140,6 +151,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         )}
         {renderGroup('operations', 'Operations')}
         {renderGroup('governance', 'Verification & Custody')}
+        {renderGroup('science', 'Research & Instruments')}
         {renderGroup('infrastructure', 'Advisory & Architecture')}
       </div>
 

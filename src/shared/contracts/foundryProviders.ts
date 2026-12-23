@@ -270,6 +270,219 @@ export const FOUNDRY_PROVIDER_REGISTRY: readonly FoundryProviderDescriptor[] = [
   },
 ] as const;
 
+export type ProviderOperationKind =
+  | 'READ_KNOWLEDGE'
+  | 'PLAN_EXECUTION'
+  | 'EXECUTE_COMPUTATION'
+  | 'ADVISORY_DRAFT'
+  | 'ISSUE_VERIFICATION_DECISION'
+  | 'AUTHORIZE_PRODUCTION_RELEASE';
+
+export interface ExecutionPlanningContract {
+  contractId: string;
+  experimentId: string;
+  capabilityId: string;
+  targetProviderId: string;
+  sourceRevision: string;
+  inputDigest: string;
+  planningOnly: true;
+  sideEffectsExecuted: false;
+}
+
+export interface ExecutionAuthorizationContract {
+  authorizationId: string;
+  planContractId: string;
+  providerId: string;
+  authorizedBy: string;
+  source: 'BROWSER_STATE' | 'IMPORTED_JSON' | 'CLIENT_FLAG' | 'SERVER_OPERATOR_ATTESTATION';
+  operatorSigned: boolean;
+  expiresAt: string;
+  executionEnabled: boolean;
+}
+
+export interface ExecutionReceiptContract {
+  receiptId: string;
+  planContractId: string;
+  providerId: string;
+  providerRole: 'execution';
+  inputDigest: string;
+  outputDigest: string;
+  evidenceClass: 'LOCAL_EXECUTION' | 'INDEPENDENT_REPLAY' | 'FORMAL_PROOF';
+}
+
+export interface IndependentVerificationContract {
+  verificationId: string;
+  verifierProviderId: string;
+  verifierRole: 'verification_authority';
+  receiptId: string;
+  digestMatched: boolean;
+  revisionMatched: boolean;
+  independentFromExecutor: boolean;
+  verified: boolean;
+  releaseAuthorized: false;
+}
+
+export function authorizeProviderForOperation(input: {
+  providerId: string;
+  operation: ProviderOperationKind;
+  providers?: readonly FoundryProviderDescriptor[];
+}):
+  | { allowed: true; provider: FoundryProviderDescriptor }
+  | {
+      allowed: false;
+      code:
+        | 'UNKNOWN_PROVIDER'
+        | 'ROLE_FORBIDDEN_FOR_OPERATION'
+        | 'EXECUTION_DISABLED'
+        | 'RELEASE_AUTHORITY_NEVER_DELEGATED';
+      providerId: string;
+      role?: FoundryProviderRole;
+      sideEffectsExecuted: false;
+      message: string;
+    } {
+  const providers = input.providers ?? FOUNDRY_PROVIDER_REGISTRY;
+  const provider = providers.find((p) => p.id === input.providerId);
+
+  if (!provider) {
+    return {
+      allowed: false,
+      code: 'UNKNOWN_PROVIDER',
+      providerId: input.providerId,
+      sideEffectsExecuted: false,
+      message: `Unknown provider identity "${input.providerId}" rejected fail-closed.`,
+    };
+  }
+
+  if (input.operation === 'AUTHORIZE_PRODUCTION_RELEASE') {
+    return {
+      allowed: false,
+      code: 'RELEASE_AUTHORITY_NEVER_DELEGATED',
+      providerId: provider.id,
+      role: provider.role,
+      sideEffectsExecuted: false,
+      message: `Provider "${provider.id}" cannot authorize production release; explicit human release governance is required.`,
+    };
+  }
+
+  if (input.operation === 'READ_KNOWLEDGE') {
+    if (provider.role !== 'knowledge') {
+      return {
+        allowed: false,
+        code: 'ROLE_FORBIDDEN_FOR_OPERATION',
+        providerId: provider.id,
+        role: provider.role,
+        sideEffectsExecuted: false,
+        message: `Provider "${provider.id}" has role "${provider.role}", expected "knowledge".`,
+      };
+    }
+    return { allowed: true, provider };
+  }
+
+  if (input.operation === 'ADVISORY_DRAFT') {
+    if (provider.role !== 'advisory_ai') {
+      return {
+        allowed: false,
+        code: 'ROLE_FORBIDDEN_FOR_OPERATION',
+        providerId: provider.id,
+        role: provider.role,
+        sideEffectsExecuted: false,
+        message: `Provider "${provider.id}" has role "${provider.role}", expected "advisory_ai".`,
+      };
+    }
+    return { allowed: true, provider };
+  }
+
+  if (input.operation === 'PLAN_EXECUTION') {
+    if (provider.role !== 'execution') {
+      return {
+        allowed: false,
+        code: 'ROLE_FORBIDDEN_FOR_OPERATION',
+        providerId: provider.id,
+        role: provider.role,
+        sideEffectsExecuted: false,
+        message: `Provider "${provider.id}" with role "${provider.role}" cannot accept execution plans; bind an execution provider.`,
+      };
+    }
+    return { allowed: true, provider };
+  }
+
+  if (input.operation === 'EXECUTE_COMPUTATION') {
+    if (provider.role !== 'execution') {
+      return {
+        allowed: false,
+        code: 'ROLE_FORBIDDEN_FOR_OPERATION',
+        providerId: provider.id,
+        role: provider.role,
+        sideEffectsExecuted: false,
+        message: `Provider "${provider.id}" with role "${provider.role}" is forbidden from executing computations.`,
+      };
+    }
+    if (!provider.guarantees.executionEnabled) {
+      return {
+        allowed: false,
+        code: 'EXECUTION_DISABLED',
+        providerId: provider.id,
+        role: provider.role,
+        sideEffectsExecuted: false,
+        message: `Execution provider "${provider.id}" is disabled in this environment until locally qualified and authorized.`,
+      };
+    }
+    return { allowed: true, provider };
+  }
+
+  // ISSUE_VERIFICATION_DECISION
+  if (provider.role !== 'verification_authority') {
+    return {
+      allowed: false,
+      code: 'ROLE_FORBIDDEN_FOR_OPERATION',
+      providerId: provider.id,
+      role: provider.role,
+      sideEffectsExecuted: false,
+      message: `Provider "${provider.id}" with role "${provider.role}" cannot issue verification decisions; only verification_authority providers may evaluate evidence.`,
+    };
+  }
+  return { allowed: true, provider };
+}
+
+/**
+ * Guarantees that no real execution provider can ever be enabled solely
+ * through browser state, imported JSON, or client-supplied flags.
+ */
+export function evaluateClientFlagExecutionAttempt(
+  authorization: Partial<ExecutionAuthorizationContract> & { providerId: string }
+): {
+  executionEnabled: false;
+  allowed: false;
+  code:
+    | 'CLIENT_FLAG_CANNOT_ENABLE_EXECUTION'
+    | 'UNTRUSTED_IMPORTED_AUTHORIZATION'
+    | 'EXECUTION_REQUIRES_SERVER_ATTESTATION';
+  reason: string;
+} {
+  if (authorization.source === 'IMPORTED_JSON') {
+    return {
+      executionEnabled: false,
+      allowed: false,
+      code: 'UNTRUSTED_IMPORTED_AUTHORIZATION',
+      reason: `Imported JSON cannot enable execution for provider "${authorization.providerId}".`,
+    };
+  }
+  if (authorization.source === 'BROWSER_STATE' || authorization.source === 'CLIENT_FLAG') {
+    return {
+      executionEnabled: false,
+      allowed: false,
+      code: 'CLIENT_FLAG_CANNOT_ENABLE_EXECUTION',
+      reason: `Browser state or client-supplied flags cannot enable execution for provider "${authorization.providerId}".`,
+    };
+  }
+  return {
+    executionEnabled: false,
+    allowed: false,
+    code: 'EXECUTION_REQUIRES_SERVER_ATTESTATION',
+    reason: `Provider "${authorization.providerId}" remains disabled in the browser console; server-side operator attestation and local runtime qualification are required.`,
+  };
+}
+
 export function assertProviderRoleSeparation(
   providers: readonly FoundryProviderDescriptor[] = FOUNDRY_PROVIDER_REGISTRY
 ): { valid: boolean; violations: string[] } {
@@ -277,6 +490,10 @@ export function assertProviderRoleSeparation(
   const seenIds = new Set<string>();
 
   for (const p of providers) {
+    if (!p.id || p.id.trim().length === 0) {
+      violations.push('Provider descriptor must include a non-empty id.');
+      continue;
+    }
     if (seenIds.has(p.id)) {
       violations.push(`Duplicate provider id "${p.id}".`);
     }
@@ -291,14 +508,12 @@ export function assertProviderRoleSeparation(
     if (p.guarantees.advisoryAiCanMutateState !== false) {
       violations.push(`Provider "${p.id}" unlawfully permits advisory AI state mutation.`);
     }
-    if (p.role === 'knowledge' && p.guarantees.executionEnabled) {
-      violations.push(`Knowledge provider "${p.id}" must not enable execution.`);
+    // Generic role-based enforcement (never relying on specific provider names)
+    if (p.role !== 'execution' && p.guarantees.executionEnabled) {
+      violations.push(`Non-execution provider "${p.id}" (role "${p.role}") must not enable execution.`);
     }
-    if (p.role === 'knowledge' && p.guarantees.compilerDispatchEnabled) {
-      violations.push(`Knowledge provider "${p.id}" must not enable compiler dispatch.`);
-    }
-    if (p.id === 'surfsense-local' && p.role !== 'knowledge') {
-      violations.push(`SurfSense must be registered with role "knowledge", got "${p.role}".`);
+    if (p.role !== 'execution' && p.guarantees.compilerDispatchEnabled) {
+      violations.push(`Non-execution provider "${p.id}" (role "${p.role}") must not enable compiler dispatch.`);
     }
   }
 
@@ -315,6 +530,6 @@ export function createKnowledgeExecutionRefusal(
     providerId,
     role: 'knowledge',
     sideEffectsExecuted: false,
-    message: `Knowledge provider "${providerId}" cannot execute operation "${operation}". Bind an explicit execution provider (e.g., optional windmill-local) after qualification.`,
+    message: `Knowledge provider "${providerId}" cannot execute operation "${operation}". Bind an explicit execution provider after qualification.`,
   };
 }

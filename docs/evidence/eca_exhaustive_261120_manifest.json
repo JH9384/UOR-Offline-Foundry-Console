@@ -1,0 +1,32 @@
+{
+  "schema": "uor.foundry.eca-exhaustive-cross-validation.v1",
+  "startedAt": "2026-12-23T02:46:46.862Z",
+  "completedAt": "2026-12-23T02:46:48.924Z",
+  "domainScope": {
+    "rules": "0..255 (all 256 elementary Wolfram rules)",
+    "widths": "1..8 (all binary initial configurations: 2+4+8+16+32+64+128+256 = 510)",
+    "boundaries": [
+      "FIXED_ZERO",
+      "PERIODIC"
+    ],
+    "steps": 1,
+    "totalCases": 261120
+  },
+  "epistemicLimitation": "Exhaustive finite-domain cross-validation for widths 1..8 and 1-step evolution. Does NOT constitute a formal proof of correctness for arbitrary configuration widths w > 8 or unbounded generations.",
+  "qualifiedExternalRuntime": false,
+  "tsEngine": {
+    "implementationId": "uor-eca-ts-ref/v1.0.0",
+    "totalCases": 261120,
+    "overallSha256": "7e802f82a744c56c7c92a321bc0fdad015efdad5fdced994b2a2e0bae4bbef78",
+    "durationMs": 292
+  },
+  "pythonEngine": {
+    "implementationId": "uor-eca-python-ref/v1.0.0",
+    "totalCases": 261120,
+    "overallSha256": "7e802f82a744c56c7c92a321bc0fdad015efdad5fdced994b2a2e0bae4bbef78",
+    "durationMs": 1769
+  },
+  "allMatched": true,
+  "mismatchWitnessCount": 0,
+  "mismatchWitnesses": []
+}

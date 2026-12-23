@@ -3,28 +3,60 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Info, Search, ShieldAlert, X } from 'lucide-react';
 import { MockPreviewChatProvider } from './adapters/chatProviderAdapter';
 import { IntakeModal } from './components/IntakeModal';
 import { Sidebar } from './components/Sidebar';
 import { TopBar } from './components/TopBar';
-import { BuildModePanel, BuildSubTab } from './components/studio/BuildModePanel';
+import type { BuildSubTab } from './components/studio/BuildModePanel';
 import { ChatPanel } from './components/studio/ChatPanel';
 import { LivePreviewPanel } from './components/studio/LivePreviewPanel';
-import { SourceCompliancePanel } from './components/studio/SourceCompliancePanel';
 import { VerifyReleasePanel, VerifySubTab } from './components/studio/VerifyReleasePanel';
 import { WorkspaceSidebar } from './components/studio/WorkspaceSidebar';
 import { WorkspaceTopBar } from './components/studio/WorkspaceTopBar';
-import { AiAssistanceView } from './components/views/AiAssistanceView';
-import { ApprovalsView } from './components/views/ApprovalsView';
-import { ArtifactsView } from './components/views/ArtifactsView';
-import { ConnectionsView } from './components/views/ConnectionsView';
-import { OverviewView } from './components/views/OverviewView';
-import { ProjectsView } from './components/views/ProjectsView';
-import { RepositoriesView } from './components/views/RepositoriesView';
-import { VerificationView } from './components/views/VerificationView';
-import { WorkflowsView } from './components/views/WorkflowsView';
+
+const BuildModePanel = lazy(() =>
+  import('./components/studio/BuildModePanel').then((m) => ({ default: m.BuildModePanel }))
+);
+const SourceCompliancePanel = lazy(() =>
+  import('./components/studio/SourceCompliancePanel').then((m) => ({
+    default: m.SourceCompliancePanel,
+  }))
+);
+const AiAssistanceView = lazy(() =>
+  import('./components/views/AiAssistanceView').then((m) => ({ default: m.AiAssistanceView }))
+);
+const ApprovalsView = lazy(() =>
+  import('./components/views/ApprovalsView').then((m) => ({ default: m.ApprovalsView }))
+);
+const ArtifactsView = lazy(() =>
+  import('./components/views/ArtifactsView').then((m) => ({ default: m.ArtifactsView }))
+);
+const ConnectionsView = lazy(() =>
+  import('./components/views/ConnectionsView').then((m) => ({ default: m.ConnectionsView }))
+);
+const OverviewView = lazy(() =>
+  import('./components/views/OverviewView').then((m) => ({ default: m.OverviewView }))
+);
+const ProjectsView = lazy(() =>
+  import('./components/views/ProjectsView').then((m) => ({ default: m.ProjectsView }))
+);
+const RepositoriesView = lazy(() =>
+  import('./components/views/RepositoriesView').then((m) => ({ default: m.RepositoriesView }))
+);
+const VerificationView = lazy(() =>
+  import('./components/views/VerificationView').then((m) => ({ default: m.VerificationView }))
+);
+const WorkflowsView = lazy(() =>
+  import('./components/views/WorkflowsView').then((m) => ({ default: m.WorkflowsView }))
+);
+const CapabilityExplorerView = lazy(() => import('./components/views/CapabilityExplorerView'));
+const ExperimentStudioView = lazy(() => import('./components/views/ExperimentStudioView'));
+const MathLabView = lazy(() => import('./components/views/MathLabView'));
+const EvidenceJournalView = lazy(() => import('./components/views/EvidenceJournalView'));
+const ResearchDynamicsView = lazy(() => import('./components/views/ResearchDynamicsView'));
+const CompositionPlannerView = lazy(() => import('./components/views/CompositionPlannerView'));
 import {
   DEMO_SURFSENSE_JOB_FIXTURES,
   INITIAL_ACTIVITY,
@@ -1973,29 +2005,37 @@ export default function App() {
               )}
 
               {workspaceMode === 'build' && (
-                <BuildModePanel
-                  project={activeProject}
-                  projects={state.projects}
-                  integrationMode={state.integrationMode}
-                  runs={state.runs}
-                  jobRecords={state.jobReferences}
-                  artifacts={state.artifacts}
-                  operations={state.operations}
-                  activeSubTab={buildSubTab}
-                  onChangeSubTab={setBuildSubTab}
-                  onAdvanceSimulation={handleAdvanceSimulation}
-                  onStageWorkflowIntent={handleStageWorkflowIntent}
-                  onOpenIntake={() => setIntakeModalOpen(true)}
-                  onOpenAdvancedSection={openAdvancedSection}
-                  onSaveSourceFile={handleSaveSourceFile}
-                  onAddSourceFile={handleAddSourceFile}
-                  onCreateSourceCheckpoint={handleCreateSourceCheckpoint}
-                  onRestoreSourceCheckpoint={handleRestoreSourceCheckpoint}
-                  onRequestAiSourceProposal={handleRequestAiSourceProposal}
-                  onDecideAiSourceProposal={handleDecideAiSourceProposal}
-                  onExportSourcePackage={handleExportSourcePackage}
-                  onImportVerifiedSourcePackage={handleImportVerifiedSourcePackage}
-                />
+                <Suspense
+                  fallback={
+                    <div className="p-8 text-center text-xs font-mono text-slate-400">
+                      Loading build workbench…
+                    </div>
+                  }
+                >
+                  <BuildModePanel
+                    project={activeProject}
+                    projects={state.projects}
+                    integrationMode={state.integrationMode}
+                    runs={state.runs}
+                    jobRecords={state.jobReferences}
+                    artifacts={state.artifacts}
+                    operations={state.operations}
+                    activeSubTab={buildSubTab}
+                    onChangeSubTab={setBuildSubTab}
+                    onAdvanceSimulation={handleAdvanceSimulation}
+                    onStageWorkflowIntent={handleStageWorkflowIntent}
+                    onOpenIntake={() => setIntakeModalOpen(true)}
+                    onOpenAdvancedSection={openAdvancedSection}
+                    onSaveSourceFile={handleSaveSourceFile}
+                    onAddSourceFile={handleAddSourceFile}
+                    onCreateSourceCheckpoint={handleCreateSourceCheckpoint}
+                    onRestoreSourceCheckpoint={handleRestoreSourceCheckpoint}
+                    onRequestAiSourceProposal={handleRequestAiSourceProposal}
+                    onDecideAiSourceProposal={handleDecideAiSourceProposal}
+                    onExportSourcePackage={handleExportSourcePackage}
+                    onImportVerifiedSourcePackage={handleImportVerifiedSourcePackage}
+                  />
+                </Suspense>
               )}
 
               {workspaceMode === 'verify' && (
@@ -2035,95 +2075,109 @@ export default function App() {
             />
 
             <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
-              {activeSection === 'overview' && (
-                <OverviewView
-                  projects={state.projects}
-                  runs={state.runs}
-                  verifications={state.verifications}
-                  approvals={state.approvals}
-                  connections={INITIAL_CONNECTIONS}
-                  activity={state.activity}
-                  onNavigate={setActiveSection}
-                  onSelectProject={handleSelectProject}
-                  onOpenIntake={() => setIntakeModalOpen(true)}
-                />
-              )}
+              <Suspense
+                fallback={
+                  <div className="p-10 text-center text-xs font-mono text-slate-400">
+                    Loading operator view…
+                  </div>
+                }
+              >
+                {activeSection === 'overview' && (
+                  <OverviewView
+                    projects={state.projects}
+                    runs={state.runs}
+                    verifications={state.verifications}
+                    approvals={state.approvals}
+                    connections={INITIAL_CONNECTIONS}
+                    activity={state.activity}
+                    onNavigate={setActiveSection}
+                    onSelectProject={handleSelectProject}
+                    onOpenIntake={() => setIntakeModalOpen(true)}
+                  />
+                )}
 
-              {activeSection === 'projects' && (
-                <ProjectsView
-                  projects={state.projects}
-                  runs={state.runs}
-                  selectedProjectId={selectedProjectId}
-                  onSelectProject={handleSelectProject}
-                  onOpenIntake={() => setIntakeModalOpen(true)}
-                  onNavigate={setActiveSection}
-                />
-              )}
+                {activeSection === 'projects' && (
+                  <ProjectsView
+                    projects={state.projects}
+                    runs={state.runs}
+                    selectedProjectId={selectedProjectId}
+                    onSelectProject={handleSelectProject}
+                    onOpenIntake={() => setIntakeModalOpen(true)}
+                    onNavigate={setActiveSection}
+                  />
+                )}
 
-              {activeSection === 'workflows' && (
-                <WorkflowsView
-                  projects={state.projects}
-                  runs={state.runs}
-                  selectedProjectId={selectedProjectId}
-                  onSelectProject={handleSelectProject}
-                  onAdvanceSimulation={handleAdvanceSimulation}
-                  onOpenIntake={() => setIntakeModalOpen(true)}
-                  onNavigate={setActiveSection}
-                />
-              )}
+                {activeSection === 'workflows' && (
+                  <WorkflowsView
+                    projects={state.projects}
+                    runs={state.runs}
+                    selectedProjectId={selectedProjectId}
+                    onSelectProject={handleSelectProject}
+                    onAdvanceSimulation={handleAdvanceSimulation}
+                    onOpenIntake={() => setIntakeModalOpen(true)}
+                    onNavigate={setActiveSection}
+                  />
+                )}
 
-              {activeSection === 'verification' && (
-                <VerificationView
-                  projects={state.projects}
-                  verifications={state.verifications}
-                  selectedProjectId={selectedProjectId}
-                  onSelectProject={handleSelectProject}
-                />
-              )}
+                {activeSection === 'verification' && (
+                  <VerificationView
+                    projects={state.projects}
+                    verifications={state.verifications}
+                    selectedProjectId={selectedProjectId}
+                    onSelectProject={handleSelectProject}
+                  />
+                )}
 
-              {activeSection === 'compliance' && (
-                <SourceCompliancePanel
-                  project={activeProject}
-                  projects={state.projects}
-                  onSelectProject={handleSelectProject}
-                  verifications={state.verifications}
-                  artifacts={state.artifacts}
-                  approvals={state.approvals}
-                />
-              )}
+                {activeSection === 'compliance' && (
+                  <SourceCompliancePanel
+                    project={activeProject}
+                    projects={state.projects}
+                    onSelectProject={handleSelectProject}
+                    verifications={state.verifications}
+                    artifacts={state.artifacts}
+                    approvals={state.approvals}
+                  />
+                )}
 
-              {activeSection === 'ai-assistance' && (
-                <AiAssistanceView
-                  projects={state.projects}
-                  advisories={state.advisories}
-                  selectedProjectId={selectedProjectId}
-                  onGenerateAdvisory={handleGenerateAdvisory}
-                />
-              )}
+                {activeSection === 'ai-assistance' && (
+                  <AiAssistanceView
+                    projects={state.projects}
+                    advisories={state.advisories}
+                    selectedProjectId={selectedProjectId}
+                    onGenerateAdvisory={handleGenerateAdvisory}
+                  />
+                )}
 
-              {activeSection === 'artifacts' && (
-                <ArtifactsView
-                  projects={state.projects}
-                  artifacts={state.artifacts}
-                  selectedProjectId={selectedProjectId}
-                />
-              )}
+                {activeSection === 'artifacts' && (
+                  <ArtifactsView
+                    projects={state.projects}
+                    artifacts={state.artifacts}
+                    selectedProjectId={selectedProjectId}
+                  />
+                )}
 
-              {activeSection === 'approvals' && (
-                <ApprovalsView
-                  projects={state.projects}
-                  approvals={state.approvals}
-                />
-              )}
+                {activeSection === 'approvals' && (
+                  <ApprovalsView
+                    projects={state.projects}
+                    approvals={state.approvals}
+                  />
+                )}
 
-              {activeSection === 'connections' && (
-                <ConnectionsView
-                  connections={INITIAL_CONNECTIONS}
-                  onHealthStatusChange={setSurfsenseHealth}
-                />
-              )}
+                {activeSection === 'connections' && (
+                  <ConnectionsView
+                    connections={INITIAL_CONNECTIONS}
+                    onHealthStatusChange={setSurfsenseHealth}
+                  />
+                )}
 
-              {activeSection === 'repositories' && <RepositoriesView />}
+                {activeSection === 'repositories' && <RepositoriesView />}
+                {activeSection === 'capability-explorer' && <CapabilityExplorerView />}
+                {activeSection === 'experiment-studio' && <ExperimentStudioView />}
+                {activeSection === 'math-lab' && <MathLabView />}
+                {activeSection === 'evidence-journal' && <EvidenceJournalView />}
+                {activeSection === 'research-dynamics' && <ResearchDynamicsView />}
+                {activeSection === 'composition-planner' && <CompositionPlannerView />}
+              </Suspense>
             </main>
           </div>
         </>

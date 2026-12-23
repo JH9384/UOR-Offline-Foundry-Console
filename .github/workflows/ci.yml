@@ -20,6 +20,11 @@ jobs:
           node-version: '22'
           cache: 'npm'
 
+      - name: Setup Python 3.11 for independent reference engine cross-validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
       - name: Install dependencies cleanly
         run: npm ci
 
@@ -34,6 +39,12 @@ jobs:
 
       - name: Full unit & offline reliability tests
         run: npm run test
+
+      - name: Mandatory TS/Python ECA reference vector cross-validation (8 vectors)
+        run: npm run eca:cross-validate
+
+      - name: Mandatory TS/Python exhaustive one-step ECA cross-validation (261,120 cases)
+        run: npm run eca:cross-validate-exhaustive
 
       - name: Production Vite build
         run: npm run build
