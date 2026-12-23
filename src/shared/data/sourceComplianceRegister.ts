@@ -97,7 +97,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
     ],
     openIssuesAndBlockers: [
       'Rule 30 Prize Problem 1 (`problem1`) and `aperiodic-compensation` remain unproved.',
-      'No live Windmill research execution runner is connected or authorized.',
+      'No live formal research execution runner is connected or authorized.',
     ],
     integrationStatus: 'REFERENCE ONLY',
   },
@@ -183,7 +183,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
       'Rust toolchain, Cargo offline lock (`Cargo.lock`), `prismpm.lock` SDK container, Node.js (`package-lock.json`). Browser lacks Rust/SDK.',
     ],
     openIssuesAndBlockers: [
-      'Windmill / Mac Studio SDK runner (`uor-offline-foundry`) not connected; browser synthesis remains `DEMO` metadata only.',
+      'Local SDK runner (`uor-offline-foundry`) not connected; browser synthesis remains `DEMO` metadata only.',
     ],
     integrationStatus: 'CANDIDATE',
   },
@@ -302,7 +302,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
       'Lifts pure subset functions into LexLean definitions and emits byte-identical Prism projections (`UE-02`, `UE-04`).',
     ],
     intendedUorUse:
-      'Ground the synthetic Model Existing Rust Project template and prepare a fail-closed future Windmill workflow contract (`f/uor_foundry/uorust_model_workspace`) while never executing arbitrary imported repositories in AI Studio.',
+      'Ground the synthetic Model Existing Rust Project template and prepare a fail-closed future offline workflow contract (`uor_foundry/uorust_model_workspace`) while never executing arbitrary imported repositories in AI Studio.',
     verificationMechanisms: [
       '`just vv` running `lexlean` + `prismpm` against self-modeled `app/` and committed fixtures (`thermostat`, `mir-path`, `advised`) (`UE-07`).',
       '`crates/conformance` BDD, ratchet, and self-model suites enforcing `UE-01`..`UE-16` and `R1`–`R6`.',
@@ -340,8 +340,8 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
         id: 'browser-cargo-execution',
         state: 'blocked',
         statement: 'Running `cargo metadata` / `uorust` analysis directly inside AI Studio browser preview.',
-        mechanism: 'Future Windmill runnable contract (`f/uor_foundry/uorust_model_workspace`) via local Mac Studio.',
-        limitationOrBlocker: 'BLOCKED in browser sandbox for security & toolchain isolation; requires validated LOCAL Windmill.',
+        mechanism: 'Future offline runnable contract (`uor_foundry/uorust_model_workspace`) via local Mac Studio.',
+        limitationOrBlocker: 'BLOCKED in browser sandbox for security & toolchain isolation; disabled in read-only SurfSense mode.',
       },
     ],
     testEvidenceAndLimitations: [
@@ -355,7 +355,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
       'Rust >= 1.89, Cargo offline lock, `lexlean`, `prismpm`, `just`. Unavailable in AI Studio browser preview.',
     ],
     openIssuesAndBlockers: [
-      'Live Windmill UORust workflow runnable (`f/uor_foundry/uorust_model_workspace`) requires local Mac Studio validation (`NOT CONNECTED`).',
+      'Live UORust workflow runnable (`uor_foundry/uorust_model_workspace`) is not enabled in read-only SurfSense mode (`NOT CONNECTED`).',
       'Independent LexLean & PrismPM verification of modeled Cargo targets remains strictly separated from console preview and cargo compilation.',
     ],
     integrationStatus: 'CANDIDATE',
@@ -385,7 +385,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
       'Enforces physical archive validation rejecting JSON renamed as .holo (`PP3001`) and checking HOLO\\x04\\0 / UORC\\x02\\x01 headers and seals (`PP3004`, `PP5401`).',
     ],
     intendedUorUse:
-      'Authoritative orchestrator for LOCK -> CHECK -> BUILD -> VERIFY -> INSPECT -> EXPORT_RELEASE stages executed via fixed Windmill commands on Mac Studio.',
+      'Authoritative orchestrator for LOCK -> CHECK -> BUILD -> VERIFY -> INSPECT -> EXPORT_RELEASE stages executed via fixed local CLI commands.',
     verificationMechanisms: [
       '`prismpm --project <path> lock --check`, `fetch --locked`, `check`, `build --locked`, `verify`, `inspect <ref>`, `export-browser <ref> --output <dir>`.',
       'Baseline calculator conformance suite (`tests/calculator_baseline.rs`, `tests/data/calculator-baseline.json`).',
@@ -414,7 +414,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
       'Mandatory `--locked --offline` after `fetch --locked`; refuse legacy JSON disguised as `.holo` (`PP3001`).',
     ],
     dependenciesAndOfflineAvailability: [
-      'Rust toolchain (rust-version = 1.97), Cargo offline cache, `lexlean`, `leanprover/lean4:v4.32.1`. Executed strictly via local Mac Studio Windmill.',
+      'Rust toolchain (rust-version = 1.97), Cargo offline cache, `lexlean`, `leanprover/lean4:v4.32.1`. Executed strictly offline on Mac Studio.',
     ],
     openIssuesAndBlockers: [
       'Dual-platform VV closure and PP2011 browser profile acceptance remain open upstream.',
@@ -441,7 +441,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
       'Separates `lexlean check` (closure/grammar/typing) and `lexlean build` (Lean/LaTeX/source maps) from `lexlean verify` (`leanprover/lean4:v4.32.1`, `leanchecker`, `#print axioms` audit).',
     ],
     intendedUorUse:
-      'Execute CHECK, BUILD, and VERIFY stages separately via fixed Windmill commands; invalidate attestations automatically upon source revision changes.',
+      'Execute CHECK, BUILD, and VERIFY stages separately via fixed local commands; invalidate attestations automatically upon source revision changes.',
     verificationMechanisms: [
       '`lexlean verify` invoking `leanprover/lean4:v4.32.1` + `leanchecker` + `#print axioms` audit.',
     ],
@@ -470,7 +470,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
     dependenciesAndOfflineAvailability: [
       'Requires `ghcr.io/uor-foundation/lexlean:0.4.0` or native binary + `leanprover/lean4:v4.32.1`.',
     ],
-    openIssuesAndBlockers: ['Requires local Mac Studio Windmill worker connection.'],
+    openIssuesAndBlockers: ['Requires local Mac Studio Lean 4 toolchain (compiler execution disabled in read-only SurfSense mode).'],
     integrationStatus: 'CANDIDATE',
   },
   {
@@ -616,7 +616,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
       'UTQC Row-Honesty ledger (`some-true`, `build`, `open` in `model/ledger.toml` `LEDGER-01..08`) and ISO/IEC 25010 quality measures (`QM-01..10` in `model/measures.toml`).',
     ],
     intendedUorUse:
-      'Preserve Verdant AQM as an independent quantum engine while using UOR Offline Foundry as the Phase 1 control, qualification, claim-inventory, and release-governance plane (read-only Windmill boundary; zero quantum execution through Windmill).',
+      'Preserve Verdant AQM as an independent quantum engine while using UOR Offline Foundry as the Phase 1 control, qualification, claim-inventory, and release-governance plane (read-only SurfSense boundary; zero quantum execution).',
     verificationMechanisms: [
       '`just vv` (`cargo xtask check-model`, `scripts/check_no_choice.py`, `lexlean verify`, `prismpm verify`, `cargo test --workspace --locked`, `npm test`, `npm run build`).',
       'UTQC Row-Honesty gate (`HonestyVerdict::RefuseBenchMarkedAsProof`) refusing promotion of `open`-tier benchmarks (`LEDGER-06` / `AQ-18`) to `some-true` (`FORMALLY_VERIFIED`).',
@@ -680,14 +680,14 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
           'Explicitly classified `open`: empirical benchmarks cannot be promoted to `FORMALLY_VERIFIED` (`some-true`).',
       },
       {
-        id: 'windmill-quantum-execution',
+        id: 'surfsense-quantum-execution',
         state: 'blocked',
         statement:
-          'Dispatching quantum circuit execution, compiler runs, or Qiskit jobs through Windmill (`uor-offline-foundry`).',
+          'Dispatching quantum circuit execution, compiler runs, or Qiskit jobs through SurfSense (`uor-offline-foundry`).',
         mechanism:
-          'Phase 1 read-only integration boundary (`VERDANT_AQM_WINDMILL_BOUNDARY`).',
+          'Phase 1 read-only integration boundary (`VERDANT_AQM_SURFSENSE_BOUNDARY`).',
         limitationOrBlocker:
-          'Strictly DISABLED in Phase 1; Windmill integration is limited to read-only health/job inspection and non-executing intake validation.',
+          'Strictly DISABLED in Phase 1; SurfSense integration is limited to read-only health/workspace/document/job-run inspection and non-executing local intake validation.',
       },
     ],
     testEvidenceAndLimitations: [
@@ -698,7 +698,7 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
     securityAndQualityRequirements: [
       'Preserve Verdant AQM as an independent quantum engine and UOR Foundry as the control, qualification, and governance plane.',
       'Enforce explicit `TESTED` / `REPRODUCED` / `FORMALLY_VERIFIED` / `NOT_VERIFIED` evidence classes with zero automatic promotion.',
-      'Keep `WINDMILL_TOKEN` server-side only and keep quantum execution through Windmill, compiler dispatch, LM Studio, triggers, and release authority strictly disabled.',
+      'Keep `SURFSENSE_API_TOKEN` server-side only and keep quantum execution, document ingest, RAG synthesis, compiler dispatch, and release authority strictly disabled.',
     ],
     dependenciesAndOfflineAvailability: [
       'Rust >= 1.95, Node >= 22, Lean 4.32.1 (`leanchecker`), `lexlean` 0.4.0, `prismpm` 0.5.0, Python 3 (`scripts/check_no_choice.py`), and pinned `Qiskit/qiskit@c68ee295b6fa403c67216eeb0f0fbbe12cc98b28` oracle vectors.',
@@ -706,6 +706,67 @@ export const REVIEWED_SOURCES_REGISTER: ReviewedSourceRecord[] = [
     openIssuesAndBlockers: [
       'Upstream `AQ-03`..`AQ-16` ID-description inconsistencies across `model/ids.toml`, `CONFORMANCE.md`, `docs/index.md`, and `model/measures.toml` require Phase 2 reconciliation.',
       'Local Mac Studio `just vv` (`leanchecker` + `prismpm verify` + `hologram verify`) receipt is NOT VERIFIED in browser preview.',
+    ],
+    integrationStatus: 'CANDIDATE',
+  },
+  {
+    id: 'surfsense',
+    name: 'SurfSense Community Local (surfsense_local v2.4.0)',
+    owner: 'MODSetter',
+    canonicalUrl: 'https://github.com/MODSetter/SurfSense',
+    reviewedCommitSha: '5d9e1294f59d58e8f037072fff5501885380101c',
+    reviewedCommitDate: '2026-11-24T05:55:17Z',
+    relevantPaths: [
+      'README.md',
+      'surfsense_local/backend/api/main.py',
+      'surfsense_local/backend/modules/workspaces/router.py',
+      'surfsense_local/backend/modules/documents/router.py',
+      'surfsense_local/backend/modules/job_runs/router.py',
+      'surfsense_local/backend/modules/egress/router.py',
+    ],
+    licenseSpdx: 'Apache-2.0',
+    attributionNotice:
+      'Apache-2.0 License (MODSetter/SurfSense; surfsense_local v2.4.0 desktop FastAPI + SQLite + Huey backend).',
+    documentedCapabilities: [
+      'Self-hosted loopback FastAPI backend (`http://127.0.0.1:8000`) backed by SQLite (`surfsense.db`) and file-based Huey job queue (`huey.db`).',
+      'Workspace, document inventory, job-run inspection, and Docling local ingestion with hybrid BM25 + vector retrieval and citations.',
+      'Air-gapped egress policy router (`/egress`) controlling allowed outbound model/search providers.',
+    ],
+    intendedUorUse:
+      'Provide a read-only local knowledge, workspace, document, job-run, and egress inspection plane for UOR Offline Foundry while keeping ingestion, RAG synthesis, compiler dispatch, and release authority disabled.',
+    verificationMechanisms: [
+      'Server-side loopback-only read-only proxy (`/api/surfsense/*`) and `npm run surfsense:test` acceptance check.',
+      'Strict fail-closed health verification (`reachable`, `authenticated`, `permissionsValidated`, and `workspace === uor-offline-foundry`).',
+    ],
+    claimOrAcceptanceIds: ['SS-HEALTH', 'SS-WORKSPACES', 'SS-DOCUMENTS', 'SS-JOB-RUNS', 'SS-EGRESS'],
+    claims: [
+      {
+        id: 'SS-READONLY-PROXY',
+        state: 'tested',
+        statement: 'Read-only FastAPI contract mapping for /health, /workspaces, /documents, /job-runs, and /egress via local loopback proxy.',
+        mechanism: 'Unit & contract suite (`src/tests/surfsenseContracts.vitest.test.ts`).',
+      },
+      {
+        id: 'SS-INGEST-AND-RAG',
+        state: 'blocked',
+        statement: 'Document ingestion, Docling parsing, and RAG chat synthesis through browser console.',
+        mechanism: 'Intentionally disabled in read-only integration mode.',
+        limitationOrBlocker: 'Read-only boundary forbids mutations, synthesis execution, and automatic evidence promotion.',
+      },
+    ],
+    testEvidenceAndLimitations: [
+      'Local `surfsense_local` daemon is not running inside cloud preview; live connectivity remains `NOT CONNECTED` until tested against a loopback installation.',
+    ],
+    securityAndQualityRequirements: [
+      'Keep `SURFSENSE_API_TOKEN` strictly in server-side `process.env`; never expose credentials to browser or logs.',
+      'Enforce loopback-only outbound URL validation (`127.0.0.1` / `localhost`), `redirect: error`, and strict workspace scoping (`uor-offline-foundry`).',
+    ],
+    dependenciesAndOfflineAvailability: [
+      'Self-hosted `surfsense_local` v2.4.0 desktop sidecar (FastAPI + SQLite + Huey) or Docker Compose + Caddy stack on localhost.',
+    ],
+    openIssuesAndBlockers: [
+      'Live loopback SurfSense verification pending operator workstation run (`npm run surfsense:test`).',
+      'RAG citations and ingested documents are advisory only and never satisfy formal UOR verification.',
     ],
     integrationStatus: 'CANDIDATE',
   },

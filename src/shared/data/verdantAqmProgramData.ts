@@ -637,7 +637,7 @@ export const VERDANT_AQM_EXPERIMENT_DEFINITIONS: readonly VerdantExperimentDefin
       'Exact algebraic ring identity `norm_num == norm_sqrt2_den` (`cyclotomic_norm_Residual == 0`) + Lean `aq04SparseCyclotomicExact`.',
     currentEvidenceClass: 'NOT_VERIFIED',
     utqcTier: 'some-true',
-    windmillExecutionPermitted: false,
+    surfsenseExecutionPermitted: false,
     promotionBlocker:
       'Requires local Mac Studio `lexlean verify` (`leanchecker`) execution and resolution of AQ-04 ID collision in `model/measures.toml` (`QM-03`).',
   },
@@ -654,7 +654,7 @@ export const VERDANT_AQM_EXPERIMENT_DEFINITIONS: readonly VerdantExperimentDefin
       'Gottesman-Knill F_2 symplectic commutation invariant + `<Z_0 Z_{n-1}> == +1` parity check.',
     currentEvidenceClass: 'NOT_VERIFIED',
     utqcTier: 'open',
-    windmillExecutionPermitted: false,
+    surfsenseExecutionPermitted: false,
     promotionBlocker:
       'Wall-clock latency (`QM-03`, `QM-08`) is classified `open` (`LEDGER-06`): benchmark runs can reach `TESTED` or `REPRODUCED` offline, never `FORMALLY_VERIFIED`.',
   },
@@ -671,7 +671,7 @@ export const VERDANT_AQM_EXPERIMENT_DEFINITIONS: readonly VerdantExperimentDefin
       'Exact bond-dimension rank check (`chi == 2`) + 10-qubit cross-check against `CyclotomicExact` and `ExactSparseContinuum` (`Delta < 1e-12`).',
     currentEvidenceClass: 'NOT_VERIFIED',
     utqcTier: 'some-true',
-    windmillExecutionPermitted: false,
+    surfsenseExecutionPermitted: false,
     promotionBlocker:
       'Blocked by AQ-11 vs AQ-14 ID-description collision between `model/ids.toml` and `CONFORMANCE.md` §2.4.',
   },
@@ -688,7 +688,7 @@ export const VERDANT_AQM_EXPERIMENT_DEFINITIONS: readonly VerdantExperimentDefin
       '`verifyPointedMtcAxioms() == true` + `S^4 == I` + ZXZ Euler synthesis distance `< 1e-6`.',
     currentEvidenceClass: 'NOT_VERIFIED',
     utqcTier: 'some-true',
-    windmillExecutionPermitted: false,
+    surfsenseExecutionPermitted: false,
     promotionBlocker:
       'Blocked by AQ-13 / AQ-14 / AQ-16 ID-description collisions across `model/ids.toml`, `docs/index.md`, and `CONFORMANCE.md`.',
   },
@@ -705,7 +705,7 @@ export const VERDANT_AQM_EXPERIMENT_DEFINITIONS: readonly VerdantExperimentDefin
       'Pinned `Qiskit/qiskit@c68ee295b6fa403c67216eeb0f0fbbe12cc98b28` reference oracle (`max L_inf probability delta <= 1e-12`).',
     currentEvidenceClass: 'NOT_VERIFIED',
     utqcTier: 'some-true',
-    windmillExecutionPermitted: false,
+    surfsenseExecutionPermitted: false,
     promotionBlocker:
       'Requires offline execution receipt on Mac Studio; Qiskit oracle pass (`TESTED` / `REPRODUCED`) never auto-promotes without Lean kernel verification.',
   },
@@ -957,14 +957,14 @@ export const VERDANT_AQM_PHASE_ROADMAP: ReadonlyArray<{
     title: 'Phase 1 — Versioned Record, AQ-01..AQ-23 Audit, Evidence Classes & Read-Only Boundary',
     status: 'ACTIVE_BASELINE',
     scopeSummary:
-      'Establish versioned Verdant AQM project identity (@ 14894d5a), explicit AQ-01..AQ-23 capability & inconsistency inventory, Researcher/Program-Manager views, experiment/benchmark records, non-promoting evidence classes, and read-only Windmill boundary.',
+      'Establish versioned Verdant AQM project identity (@ 14894d5a), explicit AQ-01..AQ-23 capability & inconsistency inventory, Researcher/Program-Manager views, experiment/benchmark records, non-promoting evidence classes, and read-only SurfSense boundary.',
     deliverables: [
       'Pinned `afflom/verdant-aqm@14894d5ade9e6d8bb75d6be1efecaf0d27853a8d` source & project record (`proj-verdant-aqm`).',
       'Full `AQ-01`..`AQ-23` register with all 14 ID-description inconsistencies explicitly flagged.',
       'Researcher View & Program Manager View in UOR Foundry Console.',
       'Experiment definitions (`EXP-AQM-01..05`) and benchmark planning records (`BENCH-AQM-*`).',
       'Strict `TESTED` / `REPRODUCED` / `FORMALLY_VERIFIED` / `NOT_VERIFIED` evidence classes with zero automatic promotion.',
-      'Read-only Windmill boundary (`quantumExecutionThroughWindmill: false`).',
+      'Read-only SurfSense boundary (`quantumExecutionThroughSurfSense: false`).',
     ],
     guardrailNote:
       'Active in this commit. Zero quantum execution, compiler dispatch, LM Studio, triggers, or release authority enabled.',
@@ -1008,29 +1008,33 @@ export const VERDANT_AQM_PHASE_ROADMAP: ReadonlyArray<{
   },
 ] as const;
 
-export const VERDANT_AQM_WINDMILL_BOUNDARY = {
+export const VERDANT_AQM_SURFSENSE_BOUNDARY = {
   workspace: 'uor-offline-foundry' as const,
-  endpoint: 'http://127.0.0.1:8080' as const,
+  endpoint: 'http://127.0.0.1:8000' as const,
   phase1Mode: 'READ_ONLY_GOVERNANCE_AND_INTAKE_VALIDATION_ONLY' as const,
   permittedReadOnlyEndpoints: [
-    'GET /api/windmill/health (u/admin/runtime_health)',
-    'GET /api/windmill/jobs (read-only job list)',
-    'GET /api/windmill/jobs/:jobId (u/admin/job_status)',
-    'POST /api/windmill/intake/validate (u/admin/intake_validate — non-executing schema check, sideEffectsExecuted: false)',
+    'GET /api/surfsense/health (SurfSense Local /health)',
+    'GET /api/surfsense/workspaces (read-only workspace list)',
+    'GET /api/surfsense/documents (read-only indexed evidence metadata)',
+    'GET /api/surfsense/jobs (read-only job run list)',
+    'GET /api/surfsense/jobs/:jobId (read-only job run detail)',
+    'GET /api/surfsense/egress (egress allowlist inspection)',
+    'POST /api/surfsense/intake/validate (local non-executing schema check, sideEffectsExecuted: false)',
   ],
   disabledCapabilities: {
-    quantumExecutionThroughWindmill: false,
+    quantumExecutionThroughSurfSense: false,
     compilerDispatchEnabled: false,
     workflowExecutionEnabled: false,
-    lmStudioResourceBound: false,
+    documentIngestEnabled: false,
+    ragSynthesisEnabled: false,
     triggersEnabled: false,
     releaseAuthorityDelegated: false,
   },
   prohibitedOperations: [
-    'Dispatching `VerdantAqm` quantum circuits, `BackendV2.run`, `SamplerV2.run`, or `EstimatorV2.run` through Windmill.',
+    'Dispatching `VerdantAqm` quantum circuits, `BackendV2.run`, `SamplerV2.run`, or `EstimatorV2.run` through SurfSense.',
     'Running `cargo`, `lexlean`, `prismpm`, `hologram`, or Python Qiskit runners from browser preview.',
-    'Exposing `WINDMILL_TOKEN` to browser client code, console logs, or committed files.',
-    'Promoting completed Windmill administrative/intake jobs to `BUILT`, `VERIFIED`, or `FORMALLY_VERIFIED`.',
+    'Exposing `SURFSENSE_API_TOKEN` to browser client code, console logs, or committed files.',
+    'Promoting completed SurfSense ingestion/job runs to `BUILT`, `VERIFIED`, or `FORMALLY_VERIFIED`.',
   ],
 } as const;
 
@@ -1134,11 +1138,11 @@ export function evaluateVerdantEvidenceClassTransition(params: {
 }
 
 /**
- * Enforces the Phase 1 Windmill boundary for Verdant AQM:
+ * Enforces the Phase 1 SurfSense boundary for Verdant AQM:
  * any attempt to dispatch quantum circuit execution, compiler runs, or benchmark jobs
- * through Windmill is deterministically refused fail-closed.
+ * through SurfSense is deterministically refused fail-closed.
  */
-export function refuseVerdantQuantumExecutionThroughWindmill(request: {
+export function refuseVerdantQuantumExecutionThroughSurfSense(request: {
   operation: string;
   substrate?: string;
   workspace?: string;
@@ -1152,6 +1156,6 @@ export function refuseVerdantQuantumExecutionThroughWindmill(request: {
     ok: false,
     code: 'QUANTUM_EXECUTION_DISABLED_PHASE1',
     sideEffectsExecuted: false,
-    message: `Refused Verdant AQM operation "${request.operation}" (${request.substrate ?? 'unspecified substrate'}): quantum execution through Windmill, compiler dispatch, LM Studio, triggers, and release authority are strictly DISABLED in Phase 1.`,
+    message: `Refused Verdant AQM operation "${request.operation}" (${request.substrate ?? 'unspecified substrate'}): quantum execution through SurfSense, compiler dispatch, document ingest, RAG synthesis, triggers, and release authority are strictly DISABLED in Phase 1.`,
   };
 }

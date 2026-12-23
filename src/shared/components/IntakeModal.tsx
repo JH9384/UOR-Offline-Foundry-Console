@@ -1,16 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { AlertCircle, CheckCircle2, ShieldCheck, Unplug, X } from 'lucide-react';
 import {
-  FailClosedLocalWindmillService,
-  WindmillExecutionService,
-  WindmillIntakeValidationOutcome,
-  WindmillIntakeValidationResult,
-  WindmillSourcePackageSummaryInput,
-} from '../adapters/windmillExecutionService';
+  FailClosedLocalSurfSenseService,
+  SurfSenseExecutionService,
+  SurfSenseIntakeValidationOutcome,
+  SurfSenseIntakeValidationResult,
+  SurfSenseSourcePackageSummaryInput,
+} from '../adapters/surfsenseExecutionService';
 import {
-  createBrowserProxyWindmillTransport,
+  createBrowserProxySurfSenseTransport,
   mapEngineeringIntakeFormToValidationInput,
-} from '../adapters/windmillLocalReadOnlyAdapter';
+} from '../adapters/surfsenseLocalReadOnlyAdapter';
 import { ENGINEERING_COMPONENTS, WORKFLOW_CATALOG } from '../data/seedFoundryData';
 import {
   foundryService,
@@ -31,8 +31,8 @@ interface IntakeModalProps {
   open: boolean;
   onClose: () => void;
   onSubmit: (payload: EngineeringIntakePayload) => Promise<void>;
-  windmillService?: WindmillExecutionService;
-  sourcePackage?: WindmillSourcePackageSummaryInput;
+  surfsenseService?: SurfSenseExecutionService;
+  sourcePackage?: SurfSenseSourcePackageSummaryInput;
 }
 
 const DEFAULT_PAYLOAD: EngineeringIntakePayload = {
@@ -53,7 +53,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({
   open,
   onClose,
   onSubmit,
-  windmillService,
+  surfsenseService,
   sourcePackage,
 }) => {
   const [form, setForm] = useState<EngineeringIntakePayload>(DEFAULT_PAYLOAD);
@@ -62,19 +62,19 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [validatingLocally, setValidatingLocally] = useState(false);
   const [localValidationResult, setLocalValidationResult] =
-    useState<WindmillIntakeValidationResult | null>(null);
+    useState<SurfSenseIntakeValidationResult | null>(null);
   const [validationModeBadge, setValidationModeBadge] =
-    useState<WindmillIntakeValidationOutcome>('DEMO');
+    useState<SurfSenseIntakeValidationOutcome>('DEMO');
 
   const defaultLocalService = useMemo(
     () =>
-      new FailClosedLocalWindmillService(
+      new FailClosedLocalSurfSenseService(
         'VITE_AUTHENTICATED_LOCAL_PROXY',
-        createBrowserProxyWindmillTransport()
+        createBrowserProxySurfSenseTransport()
       ),
     []
   );
-  const localService = windmillService ?? defaultLocalService;
+  const localService = surfsenseService ?? defaultLocalService;
 
   if (!open) return null;
 
@@ -165,7 +165,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({
       declaredInputs:
         'examples/Calculator/prismpm.toml, examples/Calculator/src/Calculator.lex.tex, examples/Calculator/lexlean.lock',
       environmentDeclaration:
-        'Sanitized browser demonstration; target Windmill workspace uor-offline-foundry',
+        'Sanitized browser demonstration; target SurfSense workspace uor-offline-foundry',
       sourceRevision: 'prismpm/demo@6c876017',
       acknowledgeBoundary: true,
       sourceRefs: sampleTpl.sourceRefs,
@@ -177,8 +177,8 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({
   };
 
   /**
-   * Separate authenticated, non-executing local Windmill intake validation
-   * (`u/admin/intake_validate` via `POST /api/windmill/intake/validate`).
+   * Separate non-executing local SurfSense intake validation
+   * (`POST /api/surfsense/intake/validate`, zero side effects).
    * Never silently substitutes simulated browser validation.
    */
   const handleValidateIntakeLocally = async () => {
@@ -186,7 +186,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({
     try {
       const mappedInput = mapEngineeringIntakeFormToValidationInput(form, sourcePackage);
       if (typeof localService.validateIntakeLocally !== 'function') {
-        const unavailableRes: WindmillIntakeValidationResult = {
+        const unavailableRes: SurfSenseIntakeValidationResult = {
           ok: false,
           outcome: 'UNAVAILABLE',
           valid: false,
@@ -196,7 +196,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({
           workspace: localService.workspace,
           diagnostic: localService.reportConnectionFailure(
             'NOT_CONNECTED',
-            'Local Windmill intake validation method is not configured on this service.'
+            'Local SurfSense intake validation method is not configured on this service.'
           ),
         };
         setLocalValidationResult(unavailableRes);
@@ -258,7 +258,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Grounded in JH9384/UOR-Workflow product-intake template · Supports non-executing local Windmill validation (<span className="font-mono">u/admin/intake_validate</span>) or simulated browser workflow
+              Grounded in JH9384/UOR-Workflow product-intake template · Supports non-executing local validation (<span className="font-mono">/api/surfsense/intake/validate</span>) or simulated browser workflow
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -605,7 +605,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({
             )}
           </div>
 
-          {/* Structured Local Windmill Validation Outcome Panel */}
+          {/* Structured Local SurfSense Validation Outcome Panel */}
           {localValidationResult && (
             <div
               data-testid="local-intake-validation-panel"
@@ -626,7 +626,7 @@ export const IntakeModal: React.FC<IntakeModalProps> = ({
                   ) : (
                     <Unplug className="w-4 h-4 text-amber-400 shrink-0" aria-hidden="true" />
                   )}
-                  <span>Local Windmill Intake Validation (`u/admin/intake_validate`)</span>
+                  <span>Local SurfSense Intake Validation (`/api/surfsense/intake/validate`)</span>
                 </div>
                 <span data-testid="local-intake-validation-badge">
                   <StatusTag value={localValidationResult.outcome} />

@@ -1,7 +1,7 @@
 import React from 'react';
 import { Menu, Plus } from 'lucide-react';
-import { evaluateWindmillReadOnlyConnectivity } from '../adapters/windmillExecutionService';
-import { NavigationSectionId, WindmillHealthStatus } from '../types/foundry';
+import { evaluateSurfSenseReadOnlyConnectivity } from '../adapters/surfsenseExecutionService';
+import { NavigationSectionId, SurfSenseHealthStatus } from '../types/foundry';
 
 const SECTION_TITLES: Record<NavigationSectionId, string> = {
   overview: 'Overview',
@@ -20,16 +20,16 @@ interface TopBarProps {
   activeSection: NavigationSectionId;
   onOpenMobileMenu: () => void;
   onOpenIntake: () => void;
-  windmillHealth?: WindmillHealthStatus | null;
+  surfsenseHealth?: SurfSenseHealthStatus | null;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
   activeSection,
   onOpenMobileMenu,
   onOpenIntake,
-  windmillHealth,
+  surfsenseHealth,
 }) => {
-  const connectivity = evaluateWindmillReadOnlyConnectivity(windmillHealth);
+  const connectivity = evaluateSurfSenseReadOnlyConnectivity(surfsenseHealth);
 
   return (
     <header className="h-14 px-4 lg:px-6 border-b border-slate-800/90 bg-[#0E131D] flex items-center justify-between gap-4 shrink-0">
@@ -57,14 +57,14 @@ export const TopBar: React.FC<TopBarProps> = ({
 
       <div className="flex items-center gap-4 shrink-0">
         <span
-          data-testid="operator-console-header-windmill-status"
+          data-testid="operator-console-header-surfsense-status"
           className={`hidden md:inline text-xs font-mono whitespace-nowrap ${
             connectivity.isReadOnlyConnected ? 'text-emerald-300' : 'text-slate-400'
           }`}
         >
           {connectivity.isReadOnlyConnected
-            ? 'Windmill LOCAL READ-ONLY CONNECTED · Execution DISABLED'
-            : 'Simulation Sandbox · Windmill NOT CONNECTED'}
+            ? 'SurfSense LOCAL READ-ONLY CONNECTED · Writes DISABLED'
+            : 'Simulation Sandbox · SurfSense NOT CONNECTED'}
         </span>
         <button
           type="button"

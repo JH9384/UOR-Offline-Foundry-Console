@@ -4,10 +4,10 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'path';
 import { defineConfig, type Plugin } from 'vite';
 import {
-  createServerSideWindmillReadOnlyTransport,
-  dispatchWindmillProxyRoute,
+  createServerSideSurfSenseReadOnlyTransport,
+  dispatchSurfSenseProxyRoute,
   MAX_INTAKE_VALIDATE_BODY_BYTES,
-} from './src/shared/adapters/windmillLocalReadOnlyAdapter';
+} from './src/shared/adapters/surfsenseLocalReadOnlyAdapter.ts';
 
 function readBoundedRequestBody(
   req: IncomingMessage,
@@ -42,8 +42,8 @@ function readBoundedRequestBody(
   });
 }
 
-function windmillLocalReadOnlyServerPlugin(): Plugin {
-  const transport = createServerSideWindmillReadOnlyTransport();
+function surfsenseLocalReadOnlyServerPlugin(): Plugin {
+  const transport = createServerSideSurfSenseReadOnlyTransport();
 
   const handleRequest = async (
     req: IncomingMessage,
@@ -51,7 +51,7 @@ function windmillLocalReadOnlyServerPlugin(): Plugin {
     next: () => void
   ) => {
     const rawUrl = req.url ?? '';
-    if (!rawUrl.startsWith('/api/windmill')) {
+    if (!rawUrl.startsWith('/api/surfsense')) {
       next();
       return;
     }
@@ -64,7 +64,7 @@ function windmillLocalReadOnlyServerPlugin(): Plugin {
     const pathname = parsed.pathname.replace(/\/+$/, '');
 
     let rawBody: string | undefined;
-    if (method === 'POST' && pathname === '/api/windmill/intake/validate') {
+    if (method === 'POST' && pathname === '/api/surfsense/intake/validate') {
       const bodyRead = await readBoundedRequestBody(req, MAX_INTAKE_VALIDATE_BODY_BYTES);
       if (!bodyRead.ok) {
         res.statusCode = 413;
@@ -81,7 +81,7 @@ function windmillLocalReadOnlyServerPlugin(): Plugin {
             workspace: 'uor-offline-foundry',
             diagnostic: {
               timestamp: new Date().toISOString(),
-              endpoint: '/api/windmill/intake/validate',
+              endpoint: '/api/surfsense/intake/validate',
               workspace: 'uor-offline-foundry',
               code: 'SANDBOX_ISOLATED',
               message: `Intake validation request body (${bodyRead.byteLength} bytes) exceeds maximum limit of ${MAX_INTAKE_VALIDATE_BODY_BYTES} bytes.`,
@@ -94,7 +94,7 @@ function windmillLocalReadOnlyServerPlugin(): Plugin {
       rawBody = bodyRead.body;
     }
 
-    const dispatched = await dispatchWindmillProxyRoute({
+    const dispatched = await dispatchSurfSenseProxyRoute({
       method,
       url: rawUrl,
       rawBody,
@@ -106,7 +106,7 @@ function windmillLocalReadOnlyServerPlugin(): Plugin {
   };
 
   return {
-    name: 'uor-windmill-local-readonly-proxy',
+    name: 'uor-surfsense-local-readonly-proxy',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
         void handleRequest(req, res, next);
@@ -122,11 +122,11 @@ function windmillLocalReadOnlyServerPlugin(): Plugin {
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss(), windmillLocalReadOnlyServerPlugin()],
+    plugins: [react(), tailwindcss(), surfsenseLocalReadOnlyServerPlugin()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
-        '@shared': path.resolve(__dirname, 'src/shared'),
+        '@': path.resolve(import.meta.dirname, '.'),
+        '@shared': path.resolve(import.meta.dirname, 'src/shared'),
       },
     },
     server: {

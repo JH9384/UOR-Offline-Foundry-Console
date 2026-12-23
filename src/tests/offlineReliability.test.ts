@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  DEMO_WINDMILL_JOB_FIXTURES,
+  DEMO_SURFSENSE_JOB_FIXTURES,
   INITIAL_ACTIVITY,
   INITIAL_AI_ADVISORIES,
   INITIAL_APPROVALS,
@@ -45,7 +45,7 @@ function createBaselineSnapshot(): DurableWorkspaceSnapshot {
     draftHistory: [],
     checkpoints: [],
     workflowRequests: [],
-    jobReferences: DEMO_WINDMILL_JOB_FIXTURES,
+    jobReferences: DEMO_SURFSENSE_JOB_FIXTURES,
     operations: [],
     syncConflicts: [],
     offlineQueue: INITIAL_OFFLINE_QUEUE,
@@ -66,7 +66,7 @@ test('migrates legacy v1/unversioned workspace snapshots to schema v2 while pres
         projectId: INITIAL_PROJECTS[0].id,
         kind: 'WORKFLOW_DISPATCH',
         label: 'Legacy queued item',
-        targetEndpoint: 'http://127.0.0.1:8080/api/test',
+        targetEndpoint: 'http://127.0.0.1:8000/api/test',
         createdAt: '2026-11-15T00:00:00Z',
         status: 'QUEUED_LOCAL',
       },
@@ -174,7 +174,7 @@ test('keeps local workspace backup restore strictly separated from sanitized air
   }
 });
 
-test('distinguishes browser navigator.onLine from local Windmill availability and keeps auto-replay disabled', () => {
+test('distinguishes browser navigator.onLine from local SurfSense availability and keeps auto-replay disabled', () => {
   const originalNavigator = globalThis.navigator;
   try {
     Object.defineProperty(globalThis, 'navigator', {
@@ -185,12 +185,12 @@ test('distinguishes browser navigator.onLine from local Windmill availability an
     const summary = foundrySyncService.evaluateConnectivityPolicy({
       profile: 'LOCAL_CONNECTED',
       integrationMode: 'LOCAL',
-      localWindmillValidated: false,
+      localSurfSenseValidated: false,
       onlineAuthValidated: false,
     });
 
     assert.equal(summary.browserNavigatorOnline, true);
-    assert.equal(summary.localWindmillAvailable, false);
+    assert.equal(summary.localSurfSenseAvailable, false);
     assert.equal(summary.integrationMode, 'DEMO');
     assert.equal(summary.autoReplayPermitted, false);
     assert.equal(summary.autoPublishPermitted, false);

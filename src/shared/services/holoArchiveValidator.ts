@@ -4,7 +4,7 @@ import {
   HoloVerificationTrustLayers,
   LockfilePinCheck,
   OfflineLockClosureReport,
-} from '../types/foundry';
+} from '../types/foundry.ts';
 
 /**
  * Physical binary format constants verified from:
@@ -104,18 +104,19 @@ function readUleb128(bytes: Uint8Array, offset: number): { value: number; nextOf
 }
 
 export async function computeSha256Hex(bytes: Uint8Array): Promise<string> {
-  if (typeof crypto !== 'undefined' && crypto.subtle) {
-    const digest = await crypto.subtle.digest(
-      'SHA-256',
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) {
+    throw new Error(
+      'Web Crypto SHA-256 (globalThis.crypto.subtle) is unavailable in this runtime environment.'
     );
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
   }
-  // Node fallback when crypto.subtle is unavailable in older globals
-  const mod = await import('node:crypto');
-  return mod.createHash('sha256').update(bytes).digest('hex');
+  const digest = await subtle.digest(
+    'SHA-256',
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 /**

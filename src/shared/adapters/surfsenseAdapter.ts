@@ -3,78 +3,101 @@ import {
   WorkflowDefinition,
   WorkflowRun,
   WorkflowStageId,
-} from '../types/foundry';
+} from '../types/foundry.ts';
 
 /**
- * Target self-hosted Windmill runtime configuration (Mac Studio).
- * Never dialed directly from Google AI Studio browser sandbox.
+ * Target self-hosted SurfSense Community Local backend configuration (surfsense_local v2.4.0).
+ * FastAPI + SQLite + Huey sidecar running on loopback; never dialed directly from the browser sandbox.
  */
-export interface WindmillRuntimeTarget {
-  baseUrl: 'http://127.0.0.1:8080';
+export interface SurfSenseRuntimeTarget {
+  baseUrl: 'http://127.0.0.1:8000';
   workspace: 'uor-offline-foundry';
+  version: '2.4.0';
+  licenseSpdx: 'Apache-2.0';
   status: 'NOT CONNECTED';
+  repositoryUrl: 'https://github.com/MODSetter/SurfSense';
+  pinnedCommitSha: '5d9e1294f59d58e8f037072fff5501885380101c';
   apiContractSources: string[];
 }
 
-export const WINDMILL_TARGET_CONFIG: WindmillRuntimeTarget = {
-  baseUrl: 'http://127.0.0.1:8080',
+export const SURFSENSE_TARGET_CONFIG: SurfSenseRuntimeTarget = {
+  baseUrl: 'http://127.0.0.1:8000',
   workspace: 'uor-offline-foundry',
+  version: '2.4.0',
+  licenseSpdx: 'Apache-2.0',
   status: 'NOT CONNECTED',
+  repositoryUrl: 'https://github.com/MODSetter/SurfSense',
+  pinnedCommitSha: '5d9e1294f59d58e8f037072fff5501885380101c',
   apiContractSources: [
-    'windmill-labs/windmill: backend/windmill-api/src/jobs.rs',
-    'windmill-labs/windmill: backend/windmill-api/src/flows.rs',
-    'windmill-labs/windmill: backend/windmill-api/src/resources.rs',
-    'windmill-labs/windmill: backend/windmill-api/src/approvals.rs',
+    'MODSetter/SurfSense: surfsense_local/backend/api/main.py',
+    'MODSetter/SurfSense: surfsense_local/backend/modules/workspaces/router.py',
+    'MODSetter/SurfSense: surfsense_local/backend/modules/documents/router.py',
+    'MODSetter/SurfSense: surfsense_local/backend/modules/job_runs/router.py',
+    'MODSetter/SurfSense: surfsense_local/backend/modules/egress/router.py',
   ],
 };
 
 /**
- * Documented Windmill REST endpoints mapped from windmill-labs/windmill backend/windmill-api/src.
+ * Documented read-only SurfSense Local FastAPI endpoints mapped from
+ * MODSetter/SurfSense surfsense_local/backend/modules/<module>/router.py.
  */
-export interface WindmillApiEndpoints {
-  runFlowByPath: (workspace: string, flowPath: string) => string;
-  runScriptByPath: (workspace: string, scriptPath: string) => string;
-  getJobProgress: (workspace: string, jobId: string) => string;
-  callMcpToolOnResource: (workspace: string, resourcePath: string) => string;
-  listMcpToolsOnResource: (workspace: string, resourcePath: string) => string;
+export interface SurfSenseApiEndpoints {
+  health: () => string;
+  listWorkspaces: () => string;
+  getWorkspace: (workspaceId: string) => string;
+  listDocuments: (workspaceId: string) => string;
+  getDocument: (workspaceId: string, documentId: string) => string;
+  listJobRuns: (workspaceId: string) => string;
+  getJobRun: (workspaceId: string, artifactId: string) => string;
+  listJobPacks: () => string;
+  getEgressPolicy: () => string;
 }
 
-export const WINDMILL_ENDPOINTS: WindmillApiEndpoints = {
-  runFlowByPath: (ws, flowPath) => `/api/w/${ws}/jobs/run/f/${flowPath}`,
-  runScriptByPath: (ws, scriptPath) => `/api/w/${ws}/jobs/run/p/${scriptPath}`,
-  getJobProgress: (ws, jobId) => `/api/w/${ws}/jobs/run_progress/${jobId}`,
-  callMcpToolOnResource: (ws, resourcePath) => `/api/w/${ws}/resources/mcp_call_tool/${resourcePath}`,
-  listMcpToolsOnResource: (ws, resourcePath) => `/api/w/${ws}/resources/mcp_tools/${resourcePath}`,
+export const SURFSENSE_ENDPOINTS: SurfSenseApiEndpoints = {
+  health: () => '/health',
+  listWorkspaces: () => '/workspaces',
+  getWorkspace: (workspaceId) => `/workspaces/${encodeURIComponent(workspaceId)}`,
+  listDocuments: (workspaceId) => `/workspaces/${encodeURIComponent(workspaceId)}/documents`,
+  getDocument: (workspaceId, documentId) =>
+    `/workspaces/${encodeURIComponent(workspaceId)}/documents/${encodeURIComponent(documentId)}`,
+  listJobRuns: (workspaceId) => `/workspaces/${encodeURIComponent(workspaceId)}/job-runs`,
+  getJobRun: (workspaceId, artifactId) =>
+    `/workspaces/${encodeURIComponent(workspaceId)}/job-runs/${encodeURIComponent(artifactId)}`,
+  listJobPacks: () => '/job-packs',
+  getEgressPolicy: () => '/egress',
 };
 
-export interface WindmillDeploymentOptionSpec {
-  id: 'VITE_AUTHENTICATED_LOCAL_PROXY' | 'WINDMILL_NATIVE_WMILL_TS';
+export interface SurfSenseDeploymentOptionSpec {
+  id: 'VITE_AUTHENTICATED_LOCAL_PROXY' | 'SURFSENSE_DOCKER_CADDY_STACK';
   label: string;
   documentationRefs: string[];
   authBoundary: string;
   frontendTransport: string;
 }
 
-export const WINDMILL_DEPLOYMENT_OPTIONS: WindmillDeploymentOptionSpec[] = [
+export const SURFSENSE_DEPLOYMENT_OPTIONS: SurfSenseDeploymentOptionSpec[] = [
   {
     id: 'VITE_AUTHENTICATED_LOCAL_PROXY',
-    label: 'Option A · Vite/React + Authenticated Local Backend Proxy',
+    label: 'Option A · Local Desktop Sidecar (surfsense_local v2.4.0 @ 127.0.0.1:8000)',
     documentationRefs: [
-      'https://www.windmill.dev/docs/full_code_apps',
-      'https://www.windmill.dev/docs/full_code_apps/frontend',
+      'https://github.com/MODSetter/SurfSense',
+      'https://github.com/MODSetter/SurfSense/tree/main/surfsense_local',
     ],
-    authBoundary: 'Windmill bearer token kept strictly in local backend process; never stored in frontend source or browser storage.',
-    frontendTransport: 'Same-origin authenticated API routes forwarding validated requests to http://127.0.0.1:8080/api/w/uor-offline-foundry/*.',
+    authBoundary:
+      'Optional SURFSENSE_API_TOKEN kept strictly in server-side process.env; never stored in frontend source or browser storage.',
+    frontendTransport:
+      'Same-origin read-only /api/surfsense/* routes forwarding validated GET requests to http://127.0.0.1:8000.',
   },
   {
-    id: 'WINDMILL_NATIVE_WMILL_TS',
-    label: 'Option B · Windmill-Native Full-Code React App (wmill.ts)',
+    id: 'SURFSENSE_DOCKER_CADDY_STACK',
+    label: 'Option B · Self-Hosted Docker Compose + Caddy Reverse Proxy',
     documentationRefs: [
-      'https://www.windmill.dev/docs/full_code_apps/frontend',
-      'https://www.windmill.dev/docs/full_code_apps/deployment',
+      'https://github.com/MODSetter/SurfSense',
     ],
-    authBoundary: 'Windmill session cookie / workspace RBAC managed by Windmill server; generated wmill.ts invokes registered backend runnables only.',
-    frontendTransport: 'Generated wmill.ts RPC bindings compiled into Windmill workspace uor-offline-foundry.',
+    authBoundary:
+      'Reverse-proxy terminated TLS and scoped bearer credentials managed outside the browser preview; air-gapped egress rules enforced by /egress.',
+    frontendTransport:
+      'Loopback-bound local backend proxy targeting the configured SurfSense workspace without exposing internal service ports.',
   },
 ];
 
@@ -110,9 +133,9 @@ export interface AdapterExecutionResult<T> {
 }
 
 /**
- * Integration adapter contract separating Presentation/Application Services from Windmill orchestration.
+ * Integration adapter contract separating Presentation/Application Services from local SurfSense runtime.
  */
-export interface WindmillClientAdapter {
+export interface SurfSenseClientAdapter {
   readonly adapterId: string;
   readonly isLiveConnected: boolean;
   readonly targetWorkspace: string;
@@ -135,20 +158,20 @@ export interface WindmillClientAdapter {
 }
 
 /**
- * Fail-closed live Windmill adapter stub.
+ * Fail-closed live SurfSense adapter stub.
  * Returns explicit NOT CONNECTED diagnostics instead of attempting unreachable localhost calls.
  */
-export class UnconnectedWindmillAdapter implements WindmillClientAdapter {
-  readonly adapterId = 'windmill-live-http-adapter';
+export class UnconnectedSurfSenseAdapter implements SurfSenseClientAdapter {
+  readonly adapterId = 'surfsense-local-http-adapter';
   readonly isLiveConnected = false;
-  readonly targetWorkspace = WINDMILL_TARGET_CONFIG.workspace;
-  readonly targetEndpoint = WINDMILL_TARGET_CONFIG.baseUrl;
+  readonly targetWorkspace = SURFSENSE_TARGET_CONFIG.workspace;
+  readonly targetEndpoint = SURFSENSE_TARGET_CONFIG.baseUrl;
 
   dispatchWorkflowSimulation(): AdapterExecutionResult<WorkflowRun> {
     return {
       ok: false,
       mode: 'LIVE_UNAVAILABLE',
-      error: `Live Windmill runtime (${this.targetEndpoint}, workspace "${this.targetWorkspace}") is NOT CONNECTED in Google AI Studio.`,
+      error: `Live SurfSense Local backend (${this.targetEndpoint}, workspace "${this.targetWorkspace}") is NOT CONNECTED in this preview.`,
     };
   }
 
@@ -156,7 +179,7 @@ export class UnconnectedWindmillAdapter implements WindmillClientAdapter {
     return {
       ok: false,
       mode: 'LIVE_UNAVAILABLE',
-      error: `Cannot mutate live Windmill job state: ${this.targetEndpoint} is NOT CONNECTED.`,
+      error: `Cannot mutate live SurfSense job-run state: ${this.targetEndpoint} is NOT CONNECTED.`,
     };
   }
 
@@ -166,7 +189,7 @@ export class UnconnectedWindmillAdapter implements WindmillClientAdapter {
       mode: 'LIVE_UNAVAILABLE',
       data: {
         reachable: false,
-        reason: `Self-hosted Mac Studio Windmill API (${this.targetEndpoint}) is isolated from this browser preview. Live execution is disabled.`,
+        reason: `Local SurfSense backend (${this.targetEndpoint}) is isolated from this browser preview. Document ingest, RAG synthesis, and compiler execution remain disabled.`,
       },
       error: 'NOT CONNECTED',
     };
@@ -176,11 +199,11 @@ export class UnconnectedWindmillAdapter implements WindmillClientAdapter {
 /**
  * Browser-local simulation adapter used strictly for synthetic Engineering Intake demonstrations.
  */
-export class SimulatedLocalAdapter implements WindmillClientAdapter {
+export class SimulatedLocalAdapter implements SurfSenseClientAdapter {
   readonly adapterId = 'browser-local-simulation-adapter';
   readonly isLiveConnected = false;
-  readonly targetWorkspace = WINDMILL_TARGET_CONFIG.workspace;
-  readonly targetEndpoint = WINDMILL_TARGET_CONFIG.baseUrl;
+  readonly targetWorkspace = SURFSENSE_TARGET_CONFIG.workspace;
+  readonly targetEndpoint = SURFSENSE_TARGET_CONFIG.baseUrl;
 
   dispatchWorkflowSimulation(
     projectId: string,
@@ -210,7 +233,7 @@ export class SimulatedLocalAdapter implements WindmillClientAdapter {
         projectId,
         inputSourceIdentity: payload.declaredInputs,
         sourceRevision: payload.sourceRevision,
-        toolchainIdentity: 'Simulated Browser Sandbox (Mac Studio Windmill NOT CONNECTED)',
+        toolchainIdentity: 'Simulated Browser Sandbox (SurfSense Local NOT CONNECTED)',
         validatedArgs: [stage.id, '--project', payload.declaredInputs.split(',')[0]?.trim() || 'workspace'],
         executionId: `${runId}-${stage.id}`,
         producedArtifacts: [],
@@ -244,9 +267,9 @@ export class SimulatedLocalAdapter implements WindmillClientAdapter {
           finalState: 'RUNNING' as const,
           executedBy: 'Simulated Specification Checker',
           startedAt: now,
-          summary: `Validating input mode specification (${payload.inputMode ?? 'NATIVE_PRISM'}) targeting ${workflow.windmillFlowPath}.`,
+          summary: `Validating input mode specification (${payload.inputMode ?? 'NATIVE_PRISM'}) targeting ${workflow.flowPath}.`,
           resultOrDiagnostic: 'AWAITING_OPERATOR_STEP',
-          commandOrContract: WINDMILL_ENDPOINTS.runFlowByPath(this.targetWorkspace, workflow.windmillFlowPath),
+          commandOrContract: `${SURFSENSE_ENDPOINTS.listJobRuns(this.targetWorkspace)} · ${workflow.flowPath}`,
           isSimulated: true,
         };
       }
@@ -277,7 +300,7 @@ export class SimulatedLocalAdapter implements WindmillClientAdapter {
         currentStageId: secondStageId,
         overallStatus: 'RUNNING',
         executionMode: 'BROWSER_SIMULATION',
-        windmillTargetPath: WINDMILL_ENDPOINTS.runFlowByPath(this.targetWorkspace, workflow.windmillFlowPath),
+        targetPath: `${SURFSENSE_ENDPOINTS.listJobRuns(this.targetWorkspace)} (${workflow.flowPath})`,
         startedAt: now,
         updatedAt: now,
         stages,
@@ -352,6 +375,6 @@ export class SimulatedLocalAdapter implements WindmillClientAdapter {
   }
 
   probeLiveConnection(): AdapterExecutionResult<{ reachable: false; reason: string }> {
-    return new UnconnectedWindmillAdapter().probeLiveConnection();
+    return new UnconnectedSurfSenseAdapter().probeLiveConnection();
   }
 }

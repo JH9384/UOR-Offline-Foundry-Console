@@ -2,9 +2,9 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  FIXED_WINDMILL_COMMAND_REGISTRY,
+  FIXED_COMMAND_REGISTRY,
   validateFixedRegistryCommand,
-} from '../shared/adapters/windmillCommandRegistry';
+} from '../shared/adapters/surfsenseCommandRegistry';
 import { ArtifactsView } from '../shared/components/views/ArtifactsView';
 import { PINNED_REPOSITORY_MANIFEST } from '../shared/data/toolchainPinManifest';
 import {
@@ -24,7 +24,7 @@ import {
   inspectHoloArchiveBytes,
   validateOfflineDependencyClosure,
 } from '../shared/services/holoArchiveValidator';
-import { FailClosedLocalWindmillService } from '../shared/adapters/windmillExecutionService';
+import { FailClosedLocalSurfSenseService } from '../shared/adapters/surfsenseExecutionService';
 import { artifactsService } from '../shared/services/artifactsService';
 import { verificationAuthorityService } from '../shared/services/verificationAuthorityService';
 import {
@@ -47,6 +47,8 @@ describe('Prism Source-to-Hologram Production Integration & Failure Paths', () =
     expect(map['uorust']).toBe('5868afe38012d647be00ad948949b1e384b87211');
     expect(map['rule30']).toBe('e3be477fded263029479127363f7fb6a3597e7d4');
     expect(map['stitch']).toBe('1607d53dfc5a34324f8102123d166d727cc66634');
+    expect(map['verdant-aqm']).toBe('14894d5ade9e6d8bb75d6be1efecaf0d27853a8d');
+    expect(map['surfsense']).toBe('5d9e1294f59d58e8f037072fff5501885380101c');
   });
 
   it('models PrismPM/examples/Calculator across all 10 workflow stages and all 11 typed artifact output classes', () => {
@@ -206,7 +208,7 @@ describe('Prism Source-to-Hologram Production Integration & Failure Paths', () =
       workflowId: 'wf-uorust-modeling',
       purpose: 'Project pinned Cargo workspace routes without executing Cargo in browser.',
       declaredInputs: 'Cargo.toml, Cargo.lock, model/routes.toml, prismpm.lock, lexlean.lock',
-      environmentDeclaration: 'Mac Studio Windmill UORust runner',
+      environmentDeclaration: 'Mac Studio SurfSense Local UORust runner',
       sourceRevision: 'UORust/main@5868afe3',
       acknowledgeBoundary: true,
     });
@@ -215,8 +217,8 @@ describe('Prism Source-to-Hologram Production Integration & Failure Paths', () =
     expect(rust.project.releaseBlockedReasons.some((r) => r.includes('Cargo compilation'))).toBe(true);
   });
 
-  it('enforces fixed Windmill command registry & rejects arbitrary shell strings or path traversal', async () => {
-    expect(FIXED_WINDMILL_COMMAND_REGISTRY.length).toBe(16);
+  it('enforces fixed SurfSense command registry & rejects arbitrary shell strings or path traversal', async () => {
+    expect(FIXED_COMMAND_REGISTRY.length).toBe(16);
 
     // Valid fixed command succeeds registry check with verified `prismpm --project <path> build --locked` syntax
     const valid = validateFixedRegistryCommand({
@@ -227,13 +229,13 @@ describe('Prism Source-to-Hologram Production Integration & Failure Paths', () =
     expect(valid.allowed).toBe(true);
     expect(valid.validatedArgv).toEqual(['prismpm', '--project', 'examples/Calculator', 'build', '--locked']);
 
-    const localService = new FailClosedLocalWindmillService('WINDMILL_NATIVE_WMILL_TS');
+    const localService = new FailClosedLocalSurfSenseService('VITE_AUTHENTICATED_LOCAL_PROXY');
     const dispatchRes = await localService.submitAuthorizedWorkflow({
       requestId: 'req-calc-build-1',
       idempotencyKey: 'idem-calc-build-1',
       projectId: 'proj-prism-calc',
       workflowId: 'wf-prismpm-delivery',
-      flowPath: 'f/uor_foundry/prismpm_build_locked',
+      flowPath: 'uor_foundry/prismpm_build_locked',
       flowVersion: '6c876017',
       sourceRevision: 'prismpm/main@6c876017',
       operatorApproved: true,
@@ -261,7 +263,7 @@ describe('Prism Source-to-Hologram Production Integration & Failure Paths', () =
       idempotencyKey: 'idem-bad-1',
       projectId: 'proj-prism-calc',
       workflowId: 'wf-prismpm-delivery',
-      flowPath: 'f/uor_foundry/prismpm_check',
+      flowPath: 'uor_foundry/prismpm_check',
       flowVersion: '6c876017',
       sourceRevision: 'prismpm/main@6c876017',
       operatorApproved: true,

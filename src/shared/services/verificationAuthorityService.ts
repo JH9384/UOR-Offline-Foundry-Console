@@ -5,7 +5,7 @@ import {
   VerificationPolicy,
   VerificationSuiteAuthority,
   VerificationSuiteRecord,
-} from '../types/foundry';
+} from '../types/foundry.ts';
 
 export interface AuthorityEvaluationSummary {
   projectId: string;

@@ -52,9 +52,9 @@ export const AiAssistanceView: React.FC<AiAssistanceViewProps> = ({
       text: 'Recommend the appropriate UOR-Workflow / PrismPM template for the selected project.',
     },
     {
-      label: 'Summarize Windmill + LM Studio plan',
+      label: 'Summarize SurfSense Local RAG plan',
       category: 'planning',
-      text: 'Outline how this advisory request maps to LM Studio via self-hosted Windmill (uor-offline-foundry).',
+      text: 'Outline how this advisory request maps to read-only SurfSense Local RAG evidence retrieval (uor-offline-foundry).',
     },
   ];
 
@@ -71,7 +71,7 @@ export const AiAssistanceView: React.FC<AiAssistanceViewProps> = ({
             <StatusTag value="NOT CONNECTED" />
           </div>
           <p className="text-xs text-slate-400 leading-relaxed max-w-3xl">
-            In Google AI Studio, all responses below are clearly labeled <span className="font-mono text-indigo-300">SIMULATED</span>. Production execution routes advisory inference to local LM Studio via self-hosted Windmill (<span className="font-mono">http://127.0.0.1:8080</span>).
+            In Google AI Studio, all responses below are clearly labeled <span className="font-mono text-indigo-300">SIMULATED</span>. Production evidence retrieval routes through self-hosted SurfSense Local (<span className="font-mono">http://127.0.0.1:8000</span>); RAG synthesis remains disabled in read-only mode.
           </p>
         </div>
         <div className="flex items-center gap-2 text-xs text-amber-300 bg-amber-950/25 border border-amber-500/30 rounded-md px-3 py-2 shrink-0">

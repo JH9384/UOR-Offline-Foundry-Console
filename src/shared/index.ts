@@ -1,7 +1,7 @@
 /**
  * Shared UOR Offline Foundry Studio library entrypoint.
- * Consumed independently by both the primary Vite web application (`/src/main.tsx`)
- * and the Windmill full-code packaging entrypoint (`/uor_foundry.raw_app/App.tsx`).
+ * Consumed by the primary Vite web application (`/src/main.tsx`) with
+ * local read-only SurfSense integration (`/api/surfsense/*`).
  */
 export { default as ConsoleApp, default } from './App';
 export * from './types/foundry';

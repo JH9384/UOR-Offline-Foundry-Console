@@ -13,8 +13,8 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
-import { evaluateWindmillReadOnlyConnectivity } from '../adapters/windmillExecutionService';
-import { NavigationSectionId, WindmillHealthStatus } from '../types/foundry';
+import { evaluateSurfSenseReadOnlyConnectivity } from '../adapters/surfsenseExecutionService';
+import { NavigationSectionId, SurfSenseHealthStatus } from '../types/foundry';
 
 interface NavItem {
   id: NavigationSectionId;
@@ -43,7 +43,7 @@ interface SidebarProps {
   onCloseMobile: () => void;
   blockedReleaseCount: number;
   onReturnToStudio?: () => void;
-  windmillHealth?: WindmillHealthStatus | null;
+  surfsenseHealth?: SurfSenseHealthStatus | null;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -53,9 +53,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onCloseMobile,
   blockedReleaseCount,
   onReturnToStudio,
-  windmillHealth,
+  surfsenseHealth,
 }) => {
-  const connectivity = evaluateWindmillReadOnlyConnectivity(windmillHealth);
+  const connectivity = evaluateSurfSenseReadOnlyConnectivity(surfsenseHealth);
   const renderGroup = (group: NavItem['group'], title: string) => {
     const items = NAV_ITEMS.filter((item) => item.group === group);
     return (
@@ -149,9 +149,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <span className="font-mono text-slate-300 truncate">uor-offline-foundry</span>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className="text-slate-500">Windmill API</span>
+          <span className="text-slate-500">SurfSense API</span>
           <span
-            data-testid="sidebar-windmill-status"
+            data-testid="sidebar-surfsense-status"
             className={`font-mono ${
               connectivity.isReadOnlyConnected ? 'text-emerald-300' : 'text-rose-300'
             }`}

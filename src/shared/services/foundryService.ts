@@ -1,8 +1,8 @@
 import {
   SimulatedLocalAdapter,
-  UnconnectedWindmillAdapter,
-  WindmillClientAdapter,
-} from '../adapters/windmillAdapter';
+  UnconnectedSurfSenseAdapter,
+  SurfSenseClientAdapter,
+} from '../adapters/surfsenseAdapter';
 import {
   ENGINEERING_COMPONENTS,
   WORKFLOW_CATALOG,
@@ -140,10 +140,10 @@ export const PROJECT_TEMPLATES: ProjectTemplateSpec[] = [
       'Model an existing Cargo workspace into Prism/LexLean spans via UORust route tables without running arbitrary Cargo build scripts in browser.',
     declaredInputs: 'Cargo.toml, Cargo.lock, model/routes.toml, crates/certified/manifest.toml',
     environmentDeclaration:
-      'Local Windmill UORust runner contract (f/uor_foundry/uorust_model_workspace — NOT CONNECTED)',
+      'Local UORust runner contract (SurfSense Local is read-only — NOT CONNECTED)',
     sourceRevision: 'UORust/main@5868afe3',
     description:
-      'Grounded in afflom/UORust: Cargo AST route tables, typed source-span refusals, and fail-closed Windmill runnable contract.',
+      'Grounded in afflom/UORust: Cargo AST route tables, typed source-span refusals, and fail-closed read-only runtime contract.',
     sourceRefs: [
       {
         sourceId: 'uorust',
@@ -172,8 +172,8 @@ export const PROJECT_TEMPLATES: ProjectTemplateSpec[] = [
           value: 'model/routes.toml · Non-defaulting UE-03/UE-06 refusals',
         },
         {
-          id: 'cw-tpl-windmill-target',
-          label: 'Future Windmill Flow',
+          id: 'cw-tpl-flow-target',
+          label: 'Contract Flow ID',
           kind: 'metric',
           value: 'f/uor_foundry/uorust_model_workspace',
         },
@@ -233,8 +233,8 @@ export function computeDeterministicPureStateHash(payload: unknown): string {
 }
 
 export class FoundryService {
-  private readonly simAdapter: WindmillClientAdapter = new SimulatedLocalAdapter();
-  private readonly liveAdapter: WindmillClientAdapter = new UnconnectedWindmillAdapter();
+  private readonly simAdapter: SurfSenseClientAdapter = new SimulatedLocalAdapter();
+  private readonly liveAdapter: SurfSenseClientAdapter = new UnconnectedSurfSenseAdapter();
 
   validateIntake(payload: EngineeringIntakePayload): IntakeValidationErrors {
     const errors: IntakeValidationErrors = {};
@@ -285,7 +285,7 @@ export class FoundryService {
           : 'NATIVE_PRISM');
 
     const releaseBlockedReasons = [
-      'Simulated browser intake only — live Windmill runtime (http://127.0.0.1:8080) is NOT CONNECTED.',
+      'Simulated browser intake only — live SurfSense Local runtime (http://127.0.0.1:8000) is NOT CONNECTED.',
       ...(isUnverifiedComponent
         ? [`Selected component "${component.name}" has UNVERIFIED integration status.`]
         : []),
@@ -336,7 +336,7 @@ export class FoundryService {
               span: 'Cargo.toml:1:1',
               fact: 'local-mac-studio-required',
               message:
-                'Browser sandbox cannot execute UORust AST extraction or cargo --locked --offline; dispatch via fixed Windmill command registry.',
+                'Browser sandbox cannot execute UORust AST extraction or cargo --locked --offline; SurfSense Local provides read-only evidence lookup only.',
             },
           ]
         : undefined;
@@ -519,7 +519,7 @@ export class FoundryService {
         artifactDigest: digest,
         sourceRevision: project.sourceRevision,
         policyVersion: '2026.11.v1',
-        rationale: 'Fail-closed: Independent Forge Kernel & Browser Acceptance suites are NOT VERIFIED and live Windmill is NOT CONNECTED.',
+        rationale: 'Fail-closed: Independent Forge Kernel & Browser Acceptance suites are NOT VERIFIED and live SurfSense Local is NOT CONNECTED.',
         policyReference: 'JH9384/UOR-Workflow/README.md',
       },
     ];
@@ -535,17 +535,17 @@ export class FoundryService {
       recommendedWorkflowId: workflow.id,
       observations: [
         `Component boundary: ${component.ownershipBoundary}`,
-        `Target Windmill flow (future): ${workflow.windmillFlowPath}`,
+        `Target contract flow path: ${workflow.flowPath}`,
         'Remember: LexLean/PrismPM check & build outputs do not establish verification; independent Verify + Human Release Review are mandatory.',
       ],
       citedRepositories: [
         'JH9384/UOR-Workflow',
         component.repositoryName,
-        'windmill-labs/windmill',
+        'MODSetter/SurfSense',
       ],
       generatedAt: now,
       isSimulated: true,
-      targetRuntimeNote: 'Simulated AI response in Google AI Studio. Future runtime: LM Studio via Windmill (http://127.0.0.1:8080).',
+      targetRuntimeNote: 'Simulated AI response in Google AI Studio. Read-only evidence runtime: SurfSense Local (http://127.0.0.1:8000).',
     };
 
     const activity: ActivityEvent = {
@@ -598,7 +598,7 @@ export class FoundryService {
     let summary = `Simulated stage "${activeStage.label}" completed in browser sandbox.`;
 
     if (stageId === 'intake') {
-      summary = `Registered ${project.inputMode ?? 'NATIVE_PRISM'} project "${project.name}" targeting ${run.windmillTargetPath}.`;
+      summary = `Registered ${project.inputMode ?? 'NATIVE_PRISM'} project "${project.name}" targeting ${run.targetPath}.`;
     } else if (stageId === 'specify') {
       summary =
         project.inputMode === 'GUIDED_PRODUCT'
@@ -676,7 +676,7 @@ export class FoundryService {
     return artifactsService.verifyBuildStageHoloArchive(params);
   }
 
-  probeWindmillRuntime(): { ok: false; reason: string } {
+  probeSurfSenseRuntime(): { ok: false; reason: string } {
     const res = this.liveAdapter.probeLiveConnection();
     return {
       ok: false,
@@ -706,11 +706,11 @@ export class FoundryService {
       citedRepositories.push('UOR-Foundation/LexLean', 'UOR-Foundation/PrismPM', 'Hologram-Technologies/hologram-os');
     } else if (category === 'planning') {
       responseSummary = project
-        ? `For "${project.name}", declare sanitized inputs under UOR-Workflow intake rules, lock dependencies with lexlean.lock, and separate simulated Windmill orchestration from local Mac Studio verification runners. Any unverified suite will automatically hold the Release gate at BLOCKED.`
-        : 'Plan workflows around the 10-stage contract pipeline (Intake -> Specify -> Lock -> Check -> Build -> Verify -> Inspect -> Preview -> Review -> Export / Release), targeting Windmill workspace "uor-offline-foundry" at http://127.0.0.1:8080.';
-      observations.push('Target Windmill flow path: /api/w/uor-offline-foundry/jobs/run/f/{flow_path}');
+        ? `For "${project.name}", declare sanitized inputs under UOR-Workflow intake rules, lock dependencies with lexlean.lock, and separate read-only SurfSense evidence lookup from local Mac Studio verification runners. Any unverified suite will automatically hold the Release gate at BLOCKED.`
+        : 'Plan workflows around the 10-stage contract pipeline (Intake -> Specify -> Lock -> Check -> Build -> Verify -> Inspect -> Preview -> Review -> Export / Release), using SurfSense Local workspace "uor-offline-foundry" at http://127.0.0.1:8000 for read-only metadata.';
+      observations.push('Read-only SurfSense endpoint: GET /workspaces/uor-offline-foundry/documents');
       observations.push('Keep raw logs, execution IDs, and credentials strictly in local controlled storage.');
-      citedRepositories.push('windmill-labs/windmill', 'JH9384/UOR-Workflow');
+      citedRepositories.push('MODSetter/SurfSense', 'JH9384/UOR-Workflow');
     } else if (category === 'interpretation') {
       responseSummary = project
         ? `Interpretation for "${project.name}": "${project.releaseBlockedReasons[0] ?? 'Verification incomplete.'}" Under UOR-Workflow and LexLean rules, a passing check or build step does not establish verification; independent verification evidence and human governance disposition are both required.`
@@ -721,7 +721,7 @@ export class FoundryService {
     } else {
       const recWf = component?.defaultWorkflowId ?? 'wf-uor-intake-standard';
       responseSummary = project
-        ? `Recommended workflow for "${project.name}" (${component?.name ?? 'Selected Component'}): "${WORKFLOW_CATALOG.find((w) => w.id === recWf)?.name}". Route verification execution to local Mac Studio runners once Windmill is connected, while keeping AI restricted to non-authoritative advisory.`
+        ? `Recommended workflow for "${project.name}" (${component?.name ?? 'Selected Component'}): "${WORKFLOW_CATALOG.find((w) => w.id === recWf)?.name}". Inspect evidence metadata via read-only SurfSense Local while keeping verification execution on controlled local Mac Studio runners and AI restricted to non-authoritative advisory.`
         : 'Select "PrismPM Closed-Model Build & Hologram Packaging" for .lex.tex application targets, or "LexLean Formal Proof & Production Export" for formal verification crates.';
       observations.push(`Recommended Workflow ID: ${recWf}`);
       observations.push('AI is permanently blocked from authorizing product releases.');
@@ -739,7 +739,7 @@ export class FoundryService {
       citedRepositories,
       generatedAt: now,
       isSimulated: true,
-      targetRuntimeNote: 'Simulated response in Google AI Studio. Future runtime: LM Studio via Windmill (uor-offline-foundry).',
+      targetRuntimeNote: 'Simulated response in Google AI Studio. Read-only evidence runtime: SurfSense Local (uor-offline-foundry).',
     };
   }
 
@@ -761,7 +761,7 @@ export class FoundryService {
       showProvenanceFooter: true,
       showMonospaceOutputs: true,
       primaryActionLabel: tpl?.previewMeta?.primaryActionLabel ?? 'Run Simulated Action',
-      draftBannerNote: `Synthetic preview for ${project.productFamily} family · Not executed against live Windmill or local Cargo/Lean.`,
+      draftBannerNote: `Synthetic preview for ${project.productFamily} family · Not executed against live SurfSense Local or local Cargo/Lean.`,
       customWidgets: [
         {
           id: `cw-${project.id}-rev`,
@@ -986,7 +986,7 @@ export class FoundryService {
         projectId: params.project.id,
         kind: 'DRAFT_SYNC',
         label: `Draft proposal: ${summary}`,
-        targetEndpoint: `http://127.0.0.1:8080/api/w/uor-offline-foundry/resources/drafts/${params.project.id}`,
+        targetEndpoint: `http://127.0.0.1:8000/workspaces/uor-offline-foundry/documents/${params.project.id}`,
         createdAt: now,
         status: 'QUEUED_LOCAL',
       };
@@ -1010,13 +1010,13 @@ export class FoundryService {
     }
 
     // 3. If user asks to run/build/queue workflow
-    if (/\b(build|run|workflow|execute|queue|windmill|compile)\b/.test(lower)) {
+    if (/\b(build|run|workflow|execute|queue|surfsense|compile)\b/.test(lower)) {
       const queuedItem: OfflineQueueItem = {
         id: `oq-${Date.now()}`,
         projectId: params.project.id,
         kind: 'WORKFLOW_DISPATCH',
         label: `Queue ${component?.name ?? params.project.componentId} workflow step`,
-        targetEndpoint: `http://127.0.0.1:8080/api/w/uor-offline-foundry/jobs/run/f/${params.project.workflowId}`,
+        targetEndpoint: `http://127.0.0.1:8000/workspaces/uor-offline-foundry/job-runs/${params.project.workflowId}`,
         createdAt: now,
         status: 'QUEUED_LOCAL',
       };
@@ -1026,7 +1026,7 @@ export class FoundryService {
         assistantMessage: {
           id: `msg-a-${Date.now() + 1}`,
           role: 'assistant',
-          content: `Simulated response (Windmill 127.0.0.1:8080 NOT CONNECTED): I queued a local offline action for "${params.project.name}" targeting workspace "uor-offline-foundry". You can step through the simulated 10-stage pipeline in Build mode right now without any live server connection.`,
+          content: `Simulated response (SurfSense Local 127.0.0.1:8000 NOT CONNECTED): I queued a local offline action note for "${params.project.name}" targeting workspace "uor-offline-foundry". You can step through the simulated 10-stage pipeline in Build mode right now without any live server connection.`,
           timestamp: now,
           suggestedWorkflowAction: {
             label: 'Open Build & Workflows',

@@ -34,8 +34,8 @@ import {
 import {
   CalculatorIntakeHandoffResult,
   executeCalculatorIntakeHandoffFlow,
-  FailClosedLocalWindmillService,
-} from '../../adapters/windmillExecutionService';
+  FailClosedLocalSurfSenseService,
+} from '../../adapters/surfsenseExecutionService';
 import {
   INITIAL_APPROVALS,
   INITIAL_ARTIFACTS,
@@ -412,12 +412,12 @@ export const SourceAuthoringPanel: React.FC<SourceAuthoringPanelProps> = ({
 
   const handleExecuteReadOnlyIntakeFlow = async () => {
     if (!handoffPreview) return;
-    const localService = new FailClosedLocalWindmillService('VITE_AUTHENTICATED_LOCAL_PROXY');
+    const localService = new FailClosedLocalSurfSenseService('VITE_AUTHENTICATED_LOCAL_PROXY');
     const result = await executeCalculatorIntakeHandoffFlow({
       project,
       rawOrManifest: handoffPreview.manifest,
       operatorConfirmed: handoffOperatorConfirmed,
-      windmillService: localService,
+      runtimeService: localService,
       artifacts: INITIAL_ARTIFACTS.filter((a) => a.projectId === project.id),
       verifications: INITIAL_VERIFICATION_SUITES.filter((v) => v.projectId === project.id),
       approvals: INITIAL_APPROVALS.filter((a) => a.projectId === project.id),
@@ -1239,10 +1239,10 @@ export const SourceAuthoringPanel: React.FC<SourceAuthoringPanelProps> = ({
                   </div>
                 </div>
                 <div className="p-2.5 bg-[#111827] border border-slate-800 rounded">
-                  <div className="text-slate-500">Target Windmill Flow</div>
+                  <div className="text-slate-500">Target Local Flow</div>
                   <div className="text-sky-300 mt-0.5">
-                    {handoffPreview.preview.targetWindmillWorkspace} ::{' '}
-                    {handoffPreview.preview.readOnlyValidationStages[0]?.windmillFlowPath}
+                    {handoffPreview.preview.targetWorkspace} ::{' '}
+                    {handoffPreview.preview.readOnlyValidationStages[0]?.flowPath}
                   </div>
                 </div>
               </div>

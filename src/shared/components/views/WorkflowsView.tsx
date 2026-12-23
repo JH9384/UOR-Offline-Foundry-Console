@@ -52,7 +52,7 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
             </p>
           </div>
           <span className="text-xs font-mono text-slate-400">
-            Target Windmill Workspace: uor-offline-foundry
+            Target SurfSense Workspace: uor-offline-foundry
           </span>
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-800/80">
@@ -65,7 +65,7 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
               <p className="text-xs text-slate-400 leading-relaxed">{wf.description}</p>
               <div className="pt-1 text-[11px] font-mono text-slate-500 space-y-1">
                 <div>Source: {wf.sourceReference}</div>
-                <div>Windmill Flow (Proposed): {wf.windmillFlowPath}</div>
+                <div>Target Path (Proposed): {wf.flowPath}</div>
               </div>
             </div>
           ))}
@@ -119,11 +119,11 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
             <button
               type="button"
               disabled
-              title="Live Windmill execution disabled: http://127.0.0.1:8080 is NOT CONNECTED"
+              title="Live SurfSense execution disabled: http://127.0.0.1:8000 is NOT CONNECTED"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-500 bg-slate-900 border border-slate-800 rounded-md cursor-not-allowed whitespace-nowrap"
             >
               <Play className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Run on Live Windmill (Not Connected)</span>
+              <span>Run on SurfSense (Read-Only / Disabled)</span>
             </button>
           </div>
         </div>
@@ -145,7 +145,7 @@ export const WorkflowsView: React.FC<WorkflowsViewProps> = ({
               <div className="flex flex-wrap items-center gap-3 font-mono">
                 <span>Run: {activeRun.id}</span>
                 <span aria-hidden="true">·</span>
-                <span>Target Endpoint: {activeRun.windmillTargetPath}</span>
+                <span>Target Endpoint: {activeRun.targetPath}</span>
               </div>
               <StatusTag value={activeRun.overallStatus === 'BLOCKED' ? 'BLOCKED' : activeRun.overallStatus} />
             </div>

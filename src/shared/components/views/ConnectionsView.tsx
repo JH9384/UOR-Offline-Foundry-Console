@@ -1,68 +1,79 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, RefreshCw, Search, Unplug } from 'lucide-react';
+import { CheckCircle2, RefreshCw, Search, ShieldCheck, Unplug } from 'lucide-react';
 import {
   LEXLEAN_MCP_HOST_EFFECTS,
-  WINDMILL_DEPLOYMENT_OPTIONS,
-  WINDMILL_TARGET_CONFIG,
-} from '../../adapters/windmillAdapter';
+  SURFSENSE_DEPLOYMENT_OPTIONS,
+  SURFSENSE_TARGET_CONFIG,
+} from '../../adapters/surfsenseAdapter';
 import {
-  classifyWindmillJobEvidenceStage,
-  evaluateWindmillReadOnlyConnectivity,
-  FailClosedLocalWindmillService,
-  WindmillExecutionService,
-} from '../../adapters/windmillExecutionService';
-import { createBrowserProxyWindmillTransport } from '../../adapters/windmillLocalReadOnlyAdapter';
+  classifySurfSenseJobEvidenceStage,
+  evaluateSurfSenseReadOnlyConnectivity,
+  FailClosedLocalSurfSenseService,
+  SurfSenseExecutionService,
+} from '../../adapters/surfsenseExecutionService';
+import { createBrowserProxySurfSenseTransport } from '../../adapters/surfsenseLocalReadOnlyAdapter';
 import {
+  SurfSenseConnectionDiagnostic,
+  SurfSenseDocumentRecord,
+  SurfSenseEgressRule,
+  SurfSenseHealthStatus,
+  SurfSenseJobRecord,
+  SurfSenseWorkspaceSummary,
   SystemConnectionRecord,
-  WindmillConnectionDiagnostic,
-  WindmillHealthStatus,
-  WindmillJobRecord,
 } from '../../types/foundry';
 import { StatusTag } from '../StatusTag';
 
 interface ConnectionsViewProps {
   connections: SystemConnectionRecord[];
-  windmillService?: WindmillExecutionService;
-  onHealthStatusChange?: (health: WindmillHealthStatus) => void;
+  surfsenseService?: SurfSenseExecutionService;
+  onHealthStatusChange?: (health: SurfSenseHealthStatus) => void;
 }
 
-const PREPARED_WINDMILL_BACKEND_RUNNABLES = [
-  { id: 'runtime_health', file: 'uor_foundry.raw_app/backend/runtime_health.ts', role: 'Read-only runtime & runnable health verification' },
-  { id: 'intake_validate', file: 'uor_foundry.raw_app/backend/intake_validate.ts', role: 'Read-only source-package & canonical command registry validator' },
-  { id: 'job_status', file: 'uor_foundry.raw_app/backend/job_status.ts', role: 'Authenticated read-only job status & watermark lookup' },
-  { id: 'local_ai_advisory', file: 'uor_foundry.raw_app/backend/local_ai_advisory.ts', role: 'Advisory-only local LM Studio bridge (non-authoritative)' },
-  { id: 'workflow_dispatch', file: 'uor_foundry.raw_app/backend/workflow_dispatch.ts', role: 'Governed Windmill flow submission gate' },
-  { id: 'prism_stage_dispatch', file: 'uor_foundry.raw_app/backend/prism_stage_dispatch.ts', role: 'Fixed 10-stage Prism/LexLean/Hologram command dispatcher' },
+const SURFSENSE_READONLY_ROUTES = [
+  { id: 'health', route: 'GET /api/surfsense/health', role: 'Proxies SurfSense Local GET /health liveness check' },
+  { id: 'workspaces', route: 'GET /api/surfsense/workspaces', role: 'Lists workspace metadata scoped to uor-offline-foundry' },
+  { id: 'documents', route: 'GET /api/surfsense/documents', role: 'Lists indexed evidence document metadata (read-only)' },
+  { id: 'jobs', route: 'GET /api/surfsense/jobs', role: 'Lists historical SurfSense job runs (no dispatch)' },
+  { id: 'job_detail', route: 'GET /api/surfsense/jobs/:jobId', role: 'Authenticated read-only job run status lookup' },
+  { id: 'egress', route: 'GET /api/surfsense/egress', role: 'Inspects SurfSense outbound egress allowlist rules' },
+  { id: 'intake_validate', route: 'POST /api/surfsense/intake/validate', role: 'Local non-executing intake schema check (sideEffectsExecuted: false)' },
 ] as const;
 
 export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
   connections,
-  windmillService,
+  surfsenseService,
   onHealthStatusChange,
 }) => {
   const [probeMessage, setProbeMessage] = useState<string | null>(null);
+  const proxyTransport = useMemo(() => createBrowserProxySurfSenseTransport(), []);
   const defaultLocalService = useMemo(
     () =>
-      new FailClosedLocalWindmillService(
+      new FailClosedLocalSurfSenseService(
         'VITE_AUTHENTICATED_LOCAL_PROXY',
-        createBrowserProxyWindmillTransport()
+        proxyTransport
       ),
-    []
+    [proxyTransport]
   );
-  const localService = windmillService ?? defaultLocalService;
-  const [healthSnapshot, setHealthSnapshot] = useState<WindmillHealthStatus | null>(
+  const localService = surfsenseService ?? defaultLocalService;
+  const [healthSnapshot, setHealthSnapshot] = useState<SurfSenseHealthStatus | null>(
     () => localService.getLastVerifiedHealth?.() ?? null
   );
-  const [lookupJobId, setLookupJobId] = useState('wm-job-calc-001');
+  const [lookupJobId, setLookupJobId] = useState('ss-job-calc-001');
   const [jobLookupResult, setJobLookupResult] = useState<
-    | { ok: true; record: WindmillJobRecord }
-    | { ok: false; diagnostic: WindmillConnectionDiagnostic }
+    | { ok: true; record: SurfSenseJobRecord }
+    | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }
     | null
   >(null);
   const [recentJobsResult, setRecentJobsResult] = useState<{
     ok: boolean;
-    records: WindmillJobRecord[];
-    diagnostic?: WindmillConnectionDiagnostic;
+    records: SurfSenseJobRecord[];
+    diagnostic?: SurfSenseConnectionDiagnostic;
+  } | null>(null);
+  const [knowledgeSummary, setKnowledgeSummary] = useState<{
+    workspaces: SurfSenseWorkspaceSummary[];
+    documents: SurfSenseDocumentRecord[];
+    egressRules: SurfSenseEgressRule[];
+    error?: string;
   } | null>(null);
 
   useEffect(() => {
@@ -84,7 +95,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
   }, [localService, onHealthStatusChange]);
 
   const connectivity = useMemo(
-    () => evaluateWindmillReadOnlyConnectivity(healthSnapshot),
+    () => evaluateSurfSenseReadOnlyConnectivity(healthSnapshot),
     [healthSnapshot]
   );
 
@@ -92,10 +103,10 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
     const health = await localService.checkRuntimeHealth();
     setHealthSnapshot(health);
     onHealthStatusChange?.(health);
-    const evalState = evaluateWindmillReadOnlyConnectivity(health);
+    const evalState = evaluateSurfSenseReadOnlyConnectivity(health);
     if (evalState.isReadOnlyConnected) {
       setProbeMessage(
-        `${name}: LOCAL READ-ONLY CONNECTED (${health.workspace} @ ${health.endpoint}) — ${health.diagnosticMessage} [Workflow dispatch: DISABLED · Compiler execution: DISABLED · LM Studio: NOT CONNECTED · Release authority: RELEASE BLOCKED]`
+        `${name}: LOCAL READ-ONLY CONNECTED (${health.workspace} @ ${health.endpoint}) — ${health.diagnosticMessage} [Document ingest: DISABLED · RAG synthesis: DISABLED · Compiler execution: DISABLED · Release authority: RELEASE BLOCKED]`
       );
     } else {
       setProbeMessage(
@@ -116,13 +127,46 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
     setRecentJobsResult(history);
   };
 
+  const handleFetchKnowledgeMetadata = async () => {
+    try {
+      const [wsRes, docRes, egressRes] = await Promise.all([
+        proxyTransport.listWorkspaces?.() ??
+          Promise.resolve({ ok: false as const, code: 'NOT_CONNECTED' as const, message: 'Workspace listing unavailable.' }),
+        proxyTransport.listDocuments?.(SURFSENSE_TARGET_CONFIG.workspace) ??
+          Promise.resolve({ ok: false as const, code: 'NOT_CONNECTED' as const, message: 'Document listing unavailable.' }),
+        proxyTransport.getEgressPolicy?.() ??
+          Promise.resolve({ ok: false as const, code: 'NOT_CONNECTED' as const, message: 'Egress policy unavailable.' }),
+      ]);
+      const errMsg = !wsRes.ok
+        ? wsRes.message
+        : !docRes.ok
+          ? docRes.message
+          : !egressRes.ok
+            ? egressRes.message
+            : undefined;
+      setKnowledgeSummary({
+        workspaces: wsRes.ok ? wsRes.workspaces : [],
+        documents: docRes.ok ? docRes.documents : [],
+        egressRules: egressRes.ok ? egressRes.rules : [],
+        error: errMsg,
+      });
+    } catch {
+      setKnowledgeSummary({
+        workspaces: [],
+        documents: [],
+        egressRules: [],
+        error: 'SurfSense Local proxy is unavailable.',
+      });
+    }
+  };
+
   const recentJobCounts = useMemo(() => {
     const records = recentJobsResult?.records ?? [];
     let running = 0;
     let built = 0;
     let verified = 0;
     for (const job of records) {
-      const stage = classifyWindmillJobEvidenceStage(job);
+      const stage = classifySurfSenseJobEvidenceStage(job);
       if (stage === 'RUNNING') running += 1;
       else if (stage === 'BUILT') built += 1;
       else if (stage === 'VERIFIED') verified += 1;
@@ -132,17 +176,17 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
 
   const reconciledConnections = useMemo(() => {
     return connections.map((conn) => {
-      if (conn.id === 'conn-windmill') {
+      if (conn.id === 'conn-surfsense') {
         return {
           ...conn,
           status: connectivity.isReadOnlyConnected
             ? ('LOCAL READ-ONLY CONNECTED' as const)
             : ('NOT CONNECTED' as const),
           authMode: connectivity.isReadOnlyConnected
-            ? 'Server-Side Bearer Token (Read-Only Validated for uor-offline-foundry)'
+            ? 'Server-Side Proxy Validated (uor-offline-foundry · Token Never in Browser)'
             : conn.authMode,
           diagnosticNote: connectivity.isReadOnlyConnected
-            ? 'Authenticated local read-only health and job retrieval verified. Workflow dispatch, compiler execution, and release authority remain disabled.'
+            ? 'Authenticated local read-only health and metadata inspection confirmed. Document ingest, RAG synthesis, compiler execution, and release authority remain disabled.'
             : connectivity.diagnosticMessage,
         };
       }
@@ -160,7 +204,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
               data-testid="connections-header-status"
             >
               <h2 className="font-display font-semibold text-sm text-slate-100">
-                System Connections &amp; Integration Adapters
+                System Connections &amp; SurfSense Local Integration
               </h2>
               <StatusTag value={connectivity.primaryBadge} />
               {!connectivity.isReadOnlyConnected &&
@@ -174,26 +218,26 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
             >
               {connectivity.isReadOnlyConnected ? (
                 <>
-                  Authenticated local read-only connection confirmed for self-hosted Windmill (
+                  Authenticated local read-only connection confirmed for self-hosted SurfSense Local (
                   <span className="font-mono text-emerald-300">
-                    {WINDMILL_TARGET_CONFIG.baseUrl}
+                    {SURFSENSE_TARGET_CONFIG.baseUrl}
                   </span>
                   , workspace{' '}
                   <span className="font-mono text-emerald-300">
-                    {WINDMILL_TARGET_CONFIG.workspace}
+                    {SURFSENSE_TARGET_CONFIG.workspace}
                   </span>
-                  ). Workflow dispatch, compiler execution, LM Studio, and release authority remain separately gated and disabled.
+                  ). Document ingest, RAG synthesis, compiler execution, and release authority remain separately gated and disabled.
                 </>
               ) : (
                 <>
-                  Read-only Windmill connectivity fails closed to{' '}
+                  Read-only SurfSense Local connectivity fails closed to{' '}
                   <span className="font-mono text-rose-300">NOT CONNECTED</span> /{' '}
                   <span className="font-mono text-rose-300">UNAVAILABLE</span> unless{' '}
                   <span className="font-mono">reachable</span>,{' '}
                   <span className="font-mono">authenticated</span>,{' '}
                   <span className="font-mono">permissionsValidated</span>, and workspace{' '}
-                  <span className="font-mono">{WINDMILL_TARGET_CONFIG.workspace}</span> are all confirmed at{' '}
-                  <span className="font-mono">{WINDMILL_TARGET_CONFIG.baseUrl}</span>.
+                  <span className="font-mono">{SURFSENSE_TARGET_CONFIG.workspace}</span> are all confirmed at{' '}
+                  <span className="font-mono">{SURFSENSE_TARGET_CONFIG.baseUrl}</span>.
                 </>
               )}
             </p>
@@ -202,7 +246,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
           <button
             type="button"
             data-testid="check-adapter-status-btn"
-            onClick={() => handleCheckConnection('Windmill Target Probe')}
+            onClick={() => handleCheckConnection('SurfSense Local Probe')}
             className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-slate-200 border border-slate-700 hover:border-slate-600 rounded-md transition-colors whitespace-nowrap shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -224,10 +268,17 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
           </div>
           <div
             className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded flex items-center justify-between gap-2"
-            data-testid="status-workflow-dispatch"
+            data-testid="status-document-ingest"
           >
-            <span className="text-slate-400">Workflow Dispatch</span>
-            <StatusTag value={connectivity.workflowDispatchStatus} />
+            <span className="text-slate-400">Document Ingest</span>
+            <StatusTag value={connectivity.documentIngestStatus} />
+          </div>
+          <div
+            className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded flex items-center justify-between gap-2"
+            data-testid="status-rag-synthesis"
+          >
+            <span className="text-slate-400">RAG / Synthesis</span>
+            <StatusTag value={connectivity.ragSynthesisStatus} />
           </div>
           <div
             className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded flex items-center justify-between gap-2"
@@ -235,13 +286,6 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
           >
             <span className="text-slate-400">Compiler Execution</span>
             <StatusTag value={connectivity.compilerExecutionStatus} />
-          </div>
-          <div
-            className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded flex items-center justify-between gap-2"
-            data-testid="status-lm-studio"
-          >
-            <span className="text-slate-400">LM Studio</span>
-            <StatusTag value={connectivity.lmStudioStatus} />
           </div>
           <div
             className="p-2.5 bg-[#0B0F17] border border-slate-800 rounded flex items-center justify-between gap-2"
@@ -271,18 +315,18 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         </div>
       )}
 
-      {/* Phase A & C: Windmill Runtime Health, Runnable Registration Inventory & Read-Only Job Lookup */}
+      {/* SurfSense Local Read-Only Inspector */}
       <section
         className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4"
-        data-testid="windmill-readonly-job-inspector"
+        data-testid="surfsense-readonly-job-inspector"
       >
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
           <div>
             <h3 className="font-display font-semibold text-sm text-slate-100">
-              Windmill Local Execution Client — Read-Only Health, Runnables &amp; Job Inspector
+              SurfSense Local Read-Only Client — Health, Evidence &amp; Job Inspector
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Verifies read-only runtime health, runnable registrations, and generated <span className="font-mono">wmill.ts</span> contract in workspace <span className="font-mono">uor-offline-foundry</span> before enabling job dispatch.
+              Connects via loopback-only server proxy to <span className="font-mono">MODSetter/SurfSense</span> (<span className="font-mono">surfsense_local</span> v{SURFSENSE_TARGET_CONFIG.version}, {SURFSENSE_TARGET_CONFIG.licenseSpdx}) on workspace <span className="font-mono">uor-offline-foundry</span>.
             </p>
           </div>
           <div className="flex items-center gap-2" data-testid="inspector-health-badges">
@@ -294,31 +338,31 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
           <div className="p-4 bg-[#0B0F17] border border-slate-800 rounded space-y-2.5">
             <div className="font-medium text-slate-200">
-              Prepared Backend Runnables (`uor_foundry.raw_app/backend/`)
+              Read-Only Server Proxy Routes (`/api/surfsense/*`)
             </div>
             <ul className="space-y-1.5 font-mono text-[11px] text-slate-300">
-              {PREPARED_WINDMILL_BACKEND_RUNNABLES.map((r) => (
+              {SURFSENSE_READONLY_ROUTES.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-2 border-b border-slate-800/70 pb-1">
-                  <span className="text-sky-300">{r.id}</span>
-                  <span className="text-slate-400 truncate">{r.role}</span>
+                  <span className="text-sky-300 shrink-0">{r.route}</span>
+                  <span className="text-slate-400 truncate text-right">{r.role}</span>
                 </li>
               ))}
             </ul>
             <div className="pt-1 text-[11px] font-mono text-amber-300">
-              wmill.contract.ts: {healthSnapshot?.wmillContractStatus ?? 'PREPARED_NOT_REGISTERED'} · dispatchEnabled: {String(healthSnapshot?.dispatchEnabled ?? false)}
+              contract: {healthSnapshot?.contractStatus ?? 'PREPARED_NOT_CONNECTED'} · dispatchEnabled: {String(healthSnapshot?.dispatchEnabled ?? false)}
             </div>
           </div>
 
           <div className="p-4 bg-[#0B0F17] border border-slate-800 rounded space-y-3">
             <div className="font-medium text-slate-200">
-              Read-Only Job Status Retrieval (`uor-offline-foundry`)
+              Read-Only Job Run Lookup (`uor-offline-foundry`)
             </div>
             <form onSubmit={handleReadOnlyJobLookup} className="flex items-center gap-2">
               <input
                 type="text"
                 value={lookupJobId}
                 onChange={(e) => setLookupJobId(e.target.value)}
-                placeholder="Enter Windmill jobId..."
+                placeholder="Enter SurfSense jobRunId..."
                 data-testid="readonly-job-lookup-input"
                 className="flex-1 px-2.5 py-1.5 text-xs font-mono bg-[#111827] border border-slate-700 rounded text-slate-100"
               />
@@ -349,10 +393,44 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
                 )}
               </div>
             )}
+
+            <div className="pt-2 border-t border-slate-800/80 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-medium text-slate-200 flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5 text-sky-400" aria-hidden="true" />
+                  Workspaces, Documents &amp; Egress
+                </span>
+                <button
+                  type="button"
+                  onClick={handleFetchKnowledgeMetadata}
+                  data-testid="fetch-surfsense-metadata-btn"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded whitespace-nowrap"
+                >
+                  <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                  <span>Inspect Metadata</span>
+                </button>
+              </div>
+              {knowledgeSummary && (
+                <div
+                  data-testid="surfsense-metadata-result"
+                  className="p-2.5 bg-[#111827] border border-slate-800 rounded text-[11px] font-mono space-y-1 text-slate-300"
+                >
+                  {knowledgeSummary.error ? (
+                    <div className="text-rose-300">{knowledgeSummary.error}</div>
+                  ) : (
+                    <>
+                      <div>Workspaces: {knowledgeSummary.workspaces.length}</div>
+                      <div>Indexed Documents: {knowledgeSummary.documents.length}</div>
+                      <div>Egress Rules: {knowledgeSummary.egressRules.length}</div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Recent Job Registry Panel (Authenticated Windmill Backend History) */}
+        {/* Recent Job Registry Panel */}
         <div
           className="p-4 bg-[#0B0F17] border border-slate-800 rounded space-y-3 text-xs"
           data-testid="recent-job-registry-panel"
@@ -363,7 +441,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
                 Recent Job Registry (`uor-offline-foundry`)
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Retrieves real job execution history from the authenticated Windmill backend, explicitly distinguishing <span className="font-mono text-blue-300">RUNNING</span>, <span className="font-mono text-amber-300">BUILT</span>, and <span className="font-mono text-emerald-300">VERIFIED</span> job states. Completed administrative jobs remain <span className="font-mono text-amber-300">BLOCKED</span> and are never promoted to <span className="font-mono">BUILT</span> or <span className="font-mono">VERIFIED</span>.
+                Retrieves read-only job runs from the local SurfSense Local backend, explicitly distinguishing <span className="font-mono text-blue-300">RUNNING</span>, <span className="font-mono text-amber-300">BUILT</span>, and <span className="font-mono text-emerald-300">VERIFIED</span> states. Completed administrative or ingestion jobs remain <span className="font-mono text-amber-300">BLOCKED</span> and are never promoted to <span className="font-mono">BUILT</span> or <span className="font-mono">VERIFIED</span>.
               </p>
             </div>
             <button
@@ -418,7 +496,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
                     <thead>
                       <tr className="border-b border-slate-800 bg-[#111827] text-slate-400">
                         <th className="py-2 px-3">Job ID</th>
-                        <th className="py-2 px-3">Flow Path</th>
+                        <th className="py-2 px-3">Pipeline / Path</th>
                         <th className="py-2 px-3">Revision</th>
                         <th className="py-2 px-3">Execution State</th>
                         <th className="py-2 px-3">Evidence Stage</th>
@@ -426,7 +504,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
                     </thead>
                     <tbody className="divide-y divide-slate-800/70">
                       {recentJobsResult.records.map((job) => {
-                        const evidenceStage = classifyWindmillJobEvidenceStage(job);
+                        const evidenceStage = classifySurfSenseJobEvidenceStage(job);
                         return (
                           <tr
                             key={job.jobId}
@@ -500,21 +578,21 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         ))}
       </section>
 
-      {/* Windmill Full-Code App Deployment Options */}
+      {/* SurfSense Deployment Options */}
       <section className="bg-[#111827] border border-slate-800/90 rounded-lg p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="font-display font-semibold text-sm text-slate-100">
-              Supported Windmill Deployment Architecture Options
+              Supported SurfSense Deployment Architecture Options
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
-              Grounded in Windmill Full-Code App documentation (workspace: uor-offline-foundry)
+              Grounded in MODSetter/SurfSense (surfsense_local v{SURFSENSE_TARGET_CONFIG.version}, workspace: {SURFSENSE_TARGET_CONFIG.workspace})
             </p>
           </div>
           <StatusTag value="DOCUMENTED" />
         </div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {WINDMILL_DEPLOYMENT_OPTIONS.map((opt) => (
+          {SURFSENSE_DEPLOYMENT_OPTIONS.map((opt) => (
             <div key={opt.id} className="p-4 bg-[#0B0F17] border border-slate-800 rounded-md space-y-2 text-xs">
               <div className="font-medium text-slate-100">{opt.label}</div>
               <p className="text-slate-400 leading-relaxed">
@@ -536,7 +614,7 @@ export const ConnectionsView: React.FC<ConnectionsViewProps> = ({
         <div className="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
           <div>
             <h3 className="font-display font-semibold text-sm text-slate-100">
-              Documented LexLean MCP Host Effects Contract (Planned Windmill MCP Bridge)
+              Documented LexLean MCP Host Effects Contract
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
               Read directly from UOR-Foundation/lexlean-mcp/EFFECTS.md (E1..E10)

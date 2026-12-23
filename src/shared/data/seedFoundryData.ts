@@ -11,7 +11,7 @@ import {
   StageExecutionRecord,
   SystemConnectionRecord,
   VerificationSuiteRecord,
-  WindmillJobRecord,
+  SurfSenseJobRecord,
   WorkflowDefinition,
   WorkflowRun,
   WorkflowStageTemplate,
@@ -101,7 +101,7 @@ export const ENGINEERING_COMPONENTS: EngineeringComponent[] = [
     documentedCommand: 'just vv && cargo xtask check-model && python3 scripts/check_no_choice.py',
     defaultWorkflowId: 'wf-lexlean-formal',
     supportedFamilies: ['scientific-computation', 'formal-verification'],
-    notes: 'Baseline 14894d5ade9e6d8bb75d6be1efecaf0d27853a8d (Apache-2.0). Tracks AQ-01..AQ-23 with 14 ID-description inconsistencies explicitly flagged; quantum execution through Windmill is strictly disabled in Phase 1.',
+    notes: 'Baseline 14894d5ade9e6d8bb75d6be1efecaf0d27853a8d (Apache-2.0). Tracks AQ-01..AQ-23 with 14 ID-description inconsistencies explicitly flagged; quantum execution through SurfSense is strictly disabled in Phase 1.',
   },
   {
     id: 'forge-kernel',
@@ -236,7 +236,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     epistemicCondition: 'DOCUMENTED',
     description: 'General-purpose 10-stage fail-closed lifecycle separating specification, locking, check, build, verify, inspect, preview, review, and human release.',
     supportedFamilies: ['application', 'formal-verification', 'scientific-computation', 'other'],
-    windmillFlowPath: 'f/uor_foundry/standard_governed_qualification',
+    flowPath: 'f/uor_foundry/standard_governed_qualification',
     stages: STANDARD_TEN_STAGES,
   },
   {
@@ -246,7 +246,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     epistemicCondition: 'DOCUMENTED',
     description: 'Compiles authoritative .lex.tex + lockfiles through Lean 4.32.1, LCNF, Cargo, Core-Wasm, HOLOVIEW, and binary .holo packaging.',
     supportedFamilies: ['application', 'formal-verification'],
-    windmillFlowPath: 'f/uor_foundry/prismpm_closed_model_delivery',
+    flowPath: 'f/uor_foundry/prismpm_closed_model_delivery',
     stages: STANDARD_TEN_STAGES,
   },
   {
@@ -256,7 +256,7 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     epistemicCondition: 'DOCUMENTED',
     description: 'Controlled-language compilation with leanchecker kernel replay, #print axioms audit, and certified Rust crate export.',
     supportedFamilies: ['formal-verification', 'scientific-computation'],
-    windmillFlowPath: 'f/uor_foundry/lexlean_formal_verification',
+    flowPath: 'f/uor_foundry/lexlean_formal_verification',
     stages: STANDARD_TEN_STAGES,
   },
   {
@@ -264,9 +264,9 @@ export const WORKFLOW_CATALOG: WorkflowDefinition[] = [
     name: 'UORust Cargo Workspace -> Prism Projection',
     sourceReference: 'afflom/UORust @ 5868afe3 (route admission -> AST span lift -> prismpm check -> verify)',
     epistemicCondition: 'PROPOSED',
-    description: 'Fixed-registry Windmill workflow translating pinned Cargo workspaces into Prism/LexLean models; browser Cargo execution is disabled.',
+    description: 'Fixed-registry workflow contract translating pinned Cargo workspaces into Prism/LexLean models; browser Cargo execution is disabled.',
     supportedFamilies: ['formal-verification', 'application'],
-    windmillFlowPath: 'f/uor_foundry/uorust_model_workspace',
+    flowPath: 'f/uor_foundry/uorust_model_workspace',
     stages: STANDARD_TEN_STAGES,
   },
 ];
@@ -401,7 +401,7 @@ export const INITIAL_PROJECTS: ProjectRecord[] = [
     workflowId: 'wf-uorust-modeling',
     purpose: 'Translate a pinned Cargo workspace into Prism/LexLean spans via model/routes.toml while recording typed UorustError refusals and keeping Cargo compilation separate from Prism verification.',
     declaredInputs: 'Cargo.toml, Cargo.lock, model/routes.toml, crates/certified/manifest.toml',
-    environmentDeclaration: 'Local Windmill UORust runner contract (Rust 1.89 --locked --offline — NOT CONNECTED)',
+    environmentDeclaration: 'Local UORust runner contract (Rust 1.89 --locked --offline — SurfSense Local is read-only)',
     sourceRevision: 'UORust/main@5868afe3',
     lifecycleStatus: 'VERIFICATION PENDING',
     createdAt: '2026-11-13T16:00:00Z',
@@ -420,7 +420,7 @@ export const INITIAL_PROJECTS: ProjectRecord[] = [
     releaseBlockedReasons: [
       'Cargo compilation evidence never equates to Prism application verification.',
       'Open UorustError source-span refusal (unsafe-ffi-extern) requires resolution or exclusion.',
-      'Local Windmill UORust worker NOT CONNECTED.',
+      'Local UORust runner NOT CONNECTED (SurfSense Local is read-only).',
     ],
     sourceRefs: [
       {
@@ -466,7 +466,7 @@ export const INITIAL_PROJECTS: ProjectRecord[] = [
     lockfilesDeclared: ['prismpm.lock', 'lexlean.lock', 'standards.lock'],
     releaseBlockedReasons: [
       'Upstream verify.start / verify.control host closure (#11, #17) open in UOR-Foundation/lexlean-mcp.',
-      'Live Windmill MCP resource bridge (uor-offline-foundry) NOT CONNECTED.',
+      'Live SurfSense MCP / evidence bridge (uor-offline-foundry) NOT CONNECTED.',
       'Release Authorization: DEFERRED.',
     ],
     sourceRefs: [
@@ -542,9 +542,9 @@ export const INITIAL_PROJECTS: ProjectRecord[] = [
     productFamily: 'scientific-computation',
     componentId: 'verdant-aqm-engine',
     workflowId: 'wf-lexlean-formal',
-    purpose: 'Phase 1 control, qualification, and governance plane for afflom/verdant-aqm@14894d5a (v0.3.0): tracks AQ-01..AQ-23 claims with 14 explicit ID-description inconsistency flags, experiment definitions, benchmark plans, non-promoting evidence classes (TESTED / REPRODUCED / FORMALLY_VERIFIED / NOT_VERIFIED), and read-only Windmill boundary.',
+    purpose: 'Phase 1 control, qualification, and governance plane for afflom/verdant-aqm@14894d5a (v0.3.0): tracks AQ-01..AQ-23 claims with 14 explicit ID-description inconsistency flags, experiment definitions, benchmark plans, non-promoting evidence classes (TESTED / REPRODUCED / FORMALLY_VERIFIED / NOT_VERIFIED), and read-only SurfSense boundary.',
     declaredInputs: 'model/ids.toml, model/ledger.toml, model/measures.toml, app/prismpm.toml, app/lexlean.toml, app/src/Features.lex.tex, CONFORMANCE.md, upstream.toml',
-    environmentDeclaration: 'Phase 1 read-only governance plane (Windmill quantum execution, compiler dispatch, LM Studio, triggers, and release authority DISABLED)',
+    environmentDeclaration: 'Phase 1 read-only governance plane (SurfSense quantum execution, compiler dispatch, document ingest, RAG synthesis, triggers, and release authority DISABLED)',
     sourceRevision: 'verdant-aqm/main@14894d5a',
     lifecycleStatus: 'RELEASE BLOCKED',
     createdAt: '2026-11-17T12:55:39Z',
@@ -555,7 +555,7 @@ export const INITIAL_PROJECTS: ProjectRecord[] = [
     releaseBlockedReasons: [
       '14 upstream AQ-03..AQ-16 ID-description inconsistencies across model/ids.toml, CONFORMANCE.md, docs/index.md, and model/measures.toml are explicitly flagged and block formal qualification.',
       'LEDGER-06 (AQ-10 / AQ-18) empirical benchmarks are classified in the `open` UTQC honesty tier and can never auto-promote to FORMALLY_VERIFIED (`HonestyVerdict::RefuseBenchMarkedAsProof`).',
-      'Quantum execution through Windmill, compiler dispatch, LM Studio, triggers, and release authority remain strictly DISABLED in Phase 1.',
+      'Quantum execution through SurfSense, compiler dispatch, document ingest, RAG synthesis, triggers, and release authority remain strictly DISABLED in Phase 1.',
       'Local Mac Studio `just vv` (`leanchecker` + `check_no_choice.py` + `prismpm verify` + Qiskit V2 24-vector oracle) is NOT VERIFIED in browser preview.',
     ],
     sourceRefs: [
@@ -604,7 +604,7 @@ export const INITIAL_WORKFLOW_RUNS: WorkflowRun[] = [
     currentStageId: 'export_release',
     overallStatus: 'BLOCKED',
     executionMode: 'BROWSER_SIMULATION',
-    windmillTargetPath: '/api/w/uor-offline-foundry/jobs/run/f/f/uor_foundry/prismpm_closed_model_delivery',
+    targetPath: '/workspaces/uor-offline-foundry/job-runs/prismpm_closed_model_delivery',
     startedAt: '2026-11-15T08:10:00Z',
     updatedAt: '2026-11-15T08:40:00Z',
     stages: [
@@ -863,7 +863,7 @@ export const INITIAL_WORKFLOW_RUNS: WorkflowRun[] = [
     currentStageId: 'verify',
     overallStatus: 'BLOCKED',
     executionMode: 'BROWSER_SIMULATION',
-    windmillTargetPath: '/api/w/uor-offline-foundry/jobs/run/f/f/uor_foundry/lexlean_formal_verification',
+    targetPath: '/workspaces/uor-offline-foundry/job-runs/lexlean_formal_verification',
     startedAt: '2026-11-15T08:00:00Z',
     updatedAt: '2026-11-15T08:46:00Z',
     stages: STANDARD_TEN_STAGES.map((tpl, idx) => ({
@@ -898,7 +898,7 @@ export const INITIAL_WORKFLOW_RUNS: WorkflowRun[] = [
     currentStageId: 'specify',
     overallStatus: 'BLOCKED',
     executionMode: 'BROWSER_SIMULATION',
-    windmillTargetPath: '/api/w/uor-offline-foundry/jobs/run/f/f/uor_foundry/prismpm_closed_model_delivery',
+    targetPath: '/workspaces/uor-offline-foundry/job-runs/prismpm_closed_model_delivery',
     startedAt: '2026-11-15T08:15:00Z',
     updatedAt: '2026-11-15T08:42:00Z',
     stages: STANDARD_TEN_STAGES.map((tpl, idx) => ({
@@ -931,7 +931,7 @@ export const INITIAL_WORKFLOW_RUNS: WorkflowRun[] = [
     currentStageId: 'check',
     overallStatus: 'BLOCKED',
     executionMode: 'BROWSER_SIMULATION',
-    windmillTargetPath: '/api/w/uor-offline-foundry/jobs/run/f/f/uor_foundry/uorust_model_workspace',
+    targetPath: '/workspaces/uor-offline-foundry/job-runs/uorust_model_workspace',
     startedAt: '2026-11-15T08:18:00Z',
     updatedAt: '2026-11-15T08:44:00Z',
     stages: STANDARD_TEN_STAGES.map((tpl, idx) => ({
@@ -964,7 +964,7 @@ export const INITIAL_WORKFLOW_RUNS: WorkflowRun[] = [
     currentStageId: 'check',
     overallStatus: 'BLOCKED',
     executionMode: 'BROWSER_SIMULATION',
-    windmillTargetPath: '/api/w/uor-offline-foundry/jobs/run/f/f/uor_foundry/lexlean_formal_verification',
+    targetPath: '/workspaces/uor-offline-foundry/job-runs/lexlean_formal_verification',
     startedAt: '2026-11-17T12:58:00Z',
     updatedAt: '2026-11-17T13:10:00Z',
     stages: STANDARD_TEN_STAGES.map((tpl, idx) => ({
@@ -985,7 +985,7 @@ export const INITIAL_WORKFLOW_RUNS: WorkflowRun[] = [
         idx === 3
           ? 'Blocked in Phase 1: 14 upstream AQ-03..AQ-16 ID-description inconsistencies across model/ids.toml, CONFORMANCE.md, docs/index.md, and model/measures.toml require reconciliation before formal qualification.'
           : idx === 5
-            ? 'Fail-closed: Quantum execution through Windmill is DISABLED; local Mac Studio `just vv` (`leanchecker` + `check_no_choice.py`) is NOT VERIFIED.'
+            ? 'Fail-closed: Quantum execution through SurfSense is DISABLED; local Mac Studio `just vv` (`leanchecker` + `check_no_choice.py`) is NOT VERIFIED.'
             : tpl.description,
       resultOrDiagnostic: idx === 3 ? 'AQ_REGISTER_ID_COLLISION_FLAGGED' : undefined,
       isSimulated: idx >= 1 && idx <= 2,
@@ -1103,7 +1103,7 @@ export const INITIAL_VERIFICATION_SUITES: VerificationSuiteRecord[] = [
     policyVersion: '2026.11.v1',
     isSimulated: false,
     blockingForRelease: true,
-    notes: 'Awaiting live Windmill MCP gateway deployment on Mac Studio.',
+    notes: 'Awaiting live local LexLean MCP deployment on Mac Studio.',
   },
   {
     id: 'ver-forge-abi-audit',
@@ -1191,7 +1191,7 @@ export const INITIAL_VERIFICATION_SUITES: VerificationSuiteRecord[] = [
     evidenceId: 'ev-verdant-qiskit-oracle-01',
     sourceRevision: 'verdant-aqm/main@14894d5a',
     toolchainIdentity: 'afflom/verdant-aqm@14894d5a · Qiskit/qiskit@c68ee295 · PrismPM 0.5.0',
-    executionRecord: 'Quantum execution through Windmill is strictly DISABLED in Phase 1; requires offline Mac Studio `just vv` replay.',
+    executionRecord: 'Quantum execution through SurfSense is strictly DISABLED in Phase 1; requires offline Mac Studio `just vv` replay.',
     authenticationStatus: 'UNAUTHENTICATED',
     policyVersion: '2026.11.v1',
     isSimulated: false,
@@ -1512,7 +1512,7 @@ export const INITIAL_ARTIFACTS: ArtifactProvenanceRecord[] = [
     releaseReadiness: 'BLOCKED',
     blockingReasons: [
       'Verify task (#11) and host adapter (#17) remain open upstream.',
-      'No live signed attestation retrieved from Windmill MCP gateway.',
+      'No live signed attestation retrieved from local MCP gateway.',
     ],
     byteLength: 89412,
     fragmentRecoverySpec: '2-of-3-xor-sha256-planned',
@@ -1550,7 +1550,7 @@ export const INITIAL_ARTIFACTS: ArtifactProvenanceRecord[] = [
     ],
     byteLength: 96320,
     fragmentRecoverySpec: '2-of-3-xor-sha256-planned',
-    custodyBoundaryNote: '2-of-3 Stitch XOR parity shards & #uorc= wire snapshots tracked as reference metadata; zero live quantum execution in Windmill.',
+    custodyBoundaryNote: '2-of-3 Stitch XOR parity shards & #uorc= wire snapshots tracked as reference metadata; zero live quantum execution in SurfSense.',
     fileExistsOnDisk: false,
     sha256Verified: false,
     archiveValidationStatus: 'UNINSPECTED',
@@ -1568,12 +1568,12 @@ export const INITIAL_APPROVALS: ApprovalDecisionRecord[] = [
     authorizationScope: 'TEST_EXECUTION',
     title: 'Authorize Local Mac Studio Verification Execution',
     requiredRole: 'Foundry Execution Operator',
-    authorizedReviewer: 'Unassigned (Pending Windmill Connection)',
+    authorizedReviewer: 'Unassigned (Pending SurfSense Local Connection)',
     disposition: 'DEFERRED',
     aiPermitted: false,
     sourceRevision: 'prismpm/main@6c876017',
     policyVersion: '2026.11.v1',
-    rationale: 'Per uor.acceptance-policy.example.v1, test execution authorization is separate from release and requires a live Windmill connection.',
+    rationale: 'Per uor.acceptance-policy.example.v1, test execution authorization is separate from release and requires a controlled local workstation runner.',
     policyReference: 'JH9384/UOR-Workflow/qualification/policies/acceptance-policy.example.json',
   },
   {
@@ -1672,38 +1672,40 @@ export const INITIAL_AI_ADVISORIES: AiAdvisoryEntry[] = [
     citedRepositories: ['UOR-Foundation/PrismPM', 'JH9384/UOR-Workflow', 'UOR-Foundation/LexLean'],
     generatedAt: '2026-11-15T08:30:00Z',
     isSimulated: true,
-    targetRuntimeNote: 'Simulated browser advisory. Production deployment routes prompts to local LM Studio via Windmill workspace "uor-offline-foundry".',
+    targetRuntimeNote: 'Simulated browser advisory. Read-only evidence/RAG source: SurfSense Local workspace "uor-offline-foundry" (http://127.0.0.1:8000).',
   },
 ];
 
 export const INITIAL_CONNECTIONS: SystemConnectionRecord[] = [
   {
-    id: 'conn-windmill',
-    name: 'Windmill Orchestrator',
-    category: 'Orchestration',
+    id: 'conn-surfsense',
+    name: 'SurfSense Local Evidence Hub',
+    category: 'Evidence & Knowledge',
     status: 'NOT CONNECTED',
-    epistemicCondition: 'PROPOSED',
-    targetEndpoint: 'http://127.0.0.1:8080',
+    epistemicCondition: 'DOCUMENTED',
+    targetEndpoint: 'http://127.0.0.1:8000',
     workspaceOrScope: 'uor-offline-foundry',
-    authMode: 'Bearer Token (Local Mac Studio Secret — Not Configured)',
+    authMode: 'Optional Server-Side Bearer Token (SURFSENSE_API_TOKEN — Never in Browser)',
     capabilities: [
-      'POST /api/w/uor-offline-foundry/jobs/run/f/{path}',
-      'GET /api/w/uor-offline-foundry/jobs/run_progress/{id}',
-      'POST /api/w/uor-offline-foundry/resources/mcp_call_tool/{path}',
+      'GET /health',
+      'GET /workspaces',
+      'GET /workspaces/uor-offline-foundry/documents',
+      'GET /workspaces/uor-offline-foundry/job-runs',
+      'GET /egress',
     ],
-    diagnosticNote: 'Future self-hosted target on Mac Studio. Google AI Studio preview runs browser-local simulations only.',
+    diagnosticNote: 'Self-hosted MODSetter/SurfSense Local v2.4.0 (Apache-2.0). Read-only mode: ingest, RAG synthesis, compiler dispatch, and release authority stay disabled.',
   },
   {
-    id: 'conn-lm-studio',
-    name: 'LM Studio Advisory Inference',
+    id: 'conn-surfsense-rag',
+    name: 'SurfSense RAG Synthesis (Disabled)',
     category: 'AI Runtime',
     status: 'NOT CONNECTED',
     epistemicCondition: 'PROPOSED',
-    targetEndpoint: 'http://127.0.0.1:8080 (via Windmill Script Bridge)',
-    workspaceOrScope: 'uor-offline-foundry/ai_advisory',
-    authMode: 'Proxied by Windmill Resource',
-    capabilities: ['Advisory planning', 'Diagnostic interpretation', 'Workflow selection guidance (non-authoritative)'],
-    diagnosticNote: 'No external LLM calls are made from AI Studio. All console AI responses are explicitly labeled simulations.',
+    targetEndpoint: 'http://127.0.0.1:8000/workspaces/uor-offline-foundry/chat',
+    workspaceOrScope: 'uor-offline-foundry (read-only boundary)',
+    authMode: 'Disabled in read-only mode',
+    capabilities: ['Read-only evidence citations (future)', 'Zero shell / approval / release authority'],
+    diagnosticNote: 'No external LLM calls or RAG synthesis run in AI Studio preview. All console AI responses are explicitly labeled simulations.',
   },
   {
     id: 'conn-github',
@@ -1712,7 +1714,7 @@ export const INITIAL_CONNECTIONS: SystemConnectionRecord[] = [
     status: 'NOT CONNECTED',
     epistemicCondition: 'DOCUMENTED',
     targetEndpoint: 'https://github.com/UOR-Foundation · https://github.com/JH9384',
-    workspaceOrScope: 'Read-only static reference inventory (8 public repositories)',
+    workspaceOrScope: 'Read-only static reference inventory (9 public repositories)',
     authMode: 'No live OAuth / write credentials stored',
     capabilities: ['Static repository inventory inspection', 'No automated push or CI trigger from browser preview'],
     diagnosticNote: 'Public repository metadata was inspected during design; live Git webhook sync is NOT CONNECTED.',
@@ -1725,7 +1727,7 @@ export const INITIAL_CONNECTIONS: SystemConnectionRecord[] = [
     epistemicCondition: 'DOCUMENTED',
     targetEndpoint: 'ghcr.io/uor-foundation/lexlean:0.4.0 · MCP stdio/loopback',
     workspaceOrScope: 'Tools: lexlean_check, lexlean_build, lexlean_attestation, E1..E10',
-    authMode: 'Local Windmill Worker Execution',
+    authMode: 'Local Controlled Workstation Runner',
     capabilities: ['Closed-language compilation', 'Lean 4.32.1 leanchecker replay', 'Content-addressed attestation lookup'],
     diagnosticNote: 'Independent component; not executed inside Google AI Studio.',
   },
@@ -1804,7 +1806,7 @@ export const INITIAL_ACTIVITY: ActivityEvent[] = [
     actor: 'Simulated Advisory Engine',
     category: 'ADVISORY',
     projectId: 'proj-prism-calc',
-    summary: 'Generated labeled simulated advisory for PrismPM Calculator Reference (future target: LM Studio via Windmill).',
+    summary: 'Generated labeled simulated advisory for PrismPM Calculator Reference (future read-only context: SurfSense Local).',
     isSimulated: true,
   },
 ];
@@ -1906,7 +1908,7 @@ export const INITIAL_PREVIEW_STATES: Record<string, PreviewConfigState> = {
     showProvenanceFooter: true,
     showMonospaceOutputs: true,
     primaryActionLabel: 'Inspect AQ-01..AQ-23 Register',
-    draftBannerNote: 'Phase 1 control & qualification plane · Quantum execution through Windmill is DISABLED; 14 AQ-03..AQ-16 ID inconsistencies explicitly flagged.',
+    draftBannerNote: 'Phase 1 control & qualification plane · Quantum execution through SurfSense is DISABLED; 14 AQ-03..AQ-16 ID inconsistencies explicitly flagged.',
     customWidgets: [
       {
         id: 'cw-verdant-claims',
@@ -1916,7 +1918,7 @@ export const INITIAL_PREVIEW_STATES: Record<string, PreviewConfigState> = {
       },
       {
         id: 'cw-verdant-boundary',
-        label: 'Windmill Quantum Exec',
+        label: 'SurfSense Quantum Exec',
         kind: 'note',
         value: 'DISABLED (Read-Only Phase 1)',
       },
@@ -1957,7 +1959,7 @@ export const INITIAL_CONVERSATIONS: ConversationThread[] = [
   {
     id: 'thread-mcp-main',
     projectId: 'proj-lexlean-mcp',
-    title: 'MCP Attestation & Windmill Bridge',
+    title: 'MCP Attestation & SurfSense Evidence Bridge',
     createdAt: '2026-11-15T08:35:00Z',
     updatedAt: '2026-11-15T08:46:00Z',
     messages: [
@@ -2049,7 +2051,7 @@ export const INITIAL_CONVERSATIONS: ConversationThread[] = [
         id: 'msg-verdant-1',
         role: 'assistant',
         content:
-          'Phase 1 governance baseline loaded for `afflom/verdant-aqm @ 14894d5ade9e6d8bb75d6be1efecaf0d27853a8d` (`v0.3.0`). Verdant AQM is preserved as an independent quantum engine while UOR Foundry enforces non-promoting evidence classes (`TESTED`, `REPRODUCED`, `FORMALLY_VERIFIED`, `NOT_VERIFIED`), explicitly flags 14 upstream `AQ-03`..`AQ-16` ID-description inconsistencies, and keeps quantum execution through Windmill strictly `DISABLED`.',
+          'Phase 1 governance baseline loaded for `afflom/verdant-aqm @ 14894d5ade9e6d8bb75d6be1efecaf0d27853a8d` (`v0.3.0`). Verdant AQM is preserved as an independent quantum engine while UOR Foundry enforces non-promoting evidence classes (`TESTED`, `REPRODUCED`, `FORMALLY_VERIFIED`, `NOT_VERIFIED`), explicitly flags 14 upstream `AQ-03`..`AQ-16` ID-description inconsistencies, and keeps quantum execution through SurfSense strictly `DISABLED`.',
         timestamp: '2026-11-17T13:10:00Z',
         suggestedWorkflowAction: {
           label: 'Inspect Compliance & AQ-01..AQ-23 Register',
@@ -2077,12 +2079,12 @@ export const INITIAL_OFFLINE_QUEUE: OfflineQueueItem[] = [
 
 /**
  * Strictly synthetic DEMO execution fixtures for Build mode preview.
- * Separated from genuine Windmill execution records (`isSyntheticFixture: true`).
- * Never represents live Mac Studio execution or registered Windmill flows.
+ * Separated from genuine SurfSense Local job records (`isSyntheticFixture: true`).
+ * Never represents live Mac Studio execution or indexed SurfSense runs.
  */
-export const DEMO_WINDMILL_JOB_FIXTURES: WindmillJobRecord[] = [
+export const DEMO_SURFSENSE_JOB_FIXTURES: SurfSenseJobRecord[] = [
   {
-    jobId: 'demo-fixture-wm-0192',
+    jobId: 'demo-fixture-ss-0192',
     projectId: 'proj-prism-calc',
     workflowId: 'wf-prismpm-delivery',
     workflowName: 'PrismPM Closed-Model Build & Hologram Packaging',
@@ -2095,7 +2097,7 @@ export const DEMO_WINDMILL_JOB_FIXTURES: WindmillJobRecord[] = [
     completedAt: '2026-11-15T08:40:00Z',
     durationMs: 120000,
     logs: [
-      '[DEMO FIXTURE] Flow path f/uor_foundry/prismpm_closed_model_delivery is a proposed target (unregistered).',
+      '[DEMO FIXTURE] Flow path f/uor_foundry/prismpm_closed_model_delivery is a proposed target (read-only fixture).',
       '[DEMO FIXTURE] Stage 01 Intake (REGISTER): simulated closure metadata validated.',
       '[DEMO FIXTURE] Stage 02..04: synthetic fixture markers only; no real Cargo/Lean processes executed.',
       '[FAIL-CLOSED] Halted prior to Release Authorization: Forge Kernel & PP2011 Browser profile NOT VERIFIED.',
@@ -2112,7 +2114,7 @@ export const DEMO_WINDMILL_JOB_FIXTURES: WindmillJobRecord[] = [
     isSyntheticFixture: true,
   },
   {
-    jobId: 'demo-fixture-wm-0188',
+    jobId: 'demo-fixture-ss-0188',
     projectId: 'proj-lexlean-mcp',
     workflowId: 'wf-lexlean-formal',
     workflowName: 'LexLean Formal Proof & Production Export',
@@ -2124,7 +2126,7 @@ export const DEMO_WINDMILL_JOB_FIXTURES: WindmillJobRecord[] = [
     startedAt: '2026-11-15T08:42:00Z',
     durationMs: 42100,
     logs: [
-      '[DEMO FIXTURE] Flow path f/uor_foundry/lexlean_formal_verification is proposed (not registered on live Windmill).',
+      '[DEMO FIXTURE] Flow path f/uor_foundry/lexlean_formal_verification is proposed (not a live SurfSense job run).',
       '[DEMO FIXTURE] Declared host effects E1..E10 mapped from UOR-Foundation/lexlean-mcp/EFFECTS.md.',
       '[DEMO FIXTURE] Awaiting simulated Verify & Human Review steps.',
     ],

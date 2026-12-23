@@ -158,14 +158,14 @@ export const ArtifactsView: React.FC<ArtifactsViewProps> = ({
           source: 'Console Boundary',
         },
         {
-          key: 'WINDMILL_TARGET_URL',
-          value: 'http://127.0.0.1:8080 (NOT CONNECTED)',
-          source: 'Proposed Runtime Target',
+          key: 'SURFSENSE_TARGET_URL',
+          value: 'http://127.0.0.1:8000 (NOT CONNECTED)',
+          source: 'Proposed Evidence Hub Target',
         },
         {
-          key: 'WINDMILL_WORKSPACE',
+          key: 'SURFSENSE_WORKSPACE',
           value: 'uor-offline-foundry',
-          source: 'Proposed Runtime Target',
+          source: 'Proposed Evidence Hub Target',
         },
         {
           key: 'CARGO_BUILD_FLAGS',
@@ -202,7 +202,7 @@ export const ArtifactsView: React.FC<ArtifactsViewProps> = ({
       exportKind: 'SIMULATED_SYNTHETIC_ARTIFACT_PROVENANCE',
       isSimulated: true,
       warning:
-        'Simulated browser export only. This synthetic JSON record is not a verified PrismPM/LexLean build binary or live Windmill store artifact.',
+        'Simulated browser export only. This synthetic JSON record is not a verified PrismPM/LexLean build binary or live SurfSense Local store artifact.',
       exportedAt: new Date().toISOString(),
       project: activeProject
         ? {

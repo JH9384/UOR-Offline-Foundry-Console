@@ -22,7 +22,7 @@ export const RepositoriesView: React.FC = () => {
             Repository Grounding & Epistemic Boundary Inventory
           </h2>
           <p className="text-xs text-slate-400 leading-relaxed">
-            Every console domain model and workflow stage traces directly to inspected public repositories (<span className="font-mono text-sky-300">DOCUMENTED</span>), planned Windmill/LM Studio adapters (<span className="font-mono text-indigo-300">PROPOSED</span>), or restricted local systems (<span className="font-mono text-amber-300">UNVERIFIED</span>).
+            Every console domain model and workflow stage traces directly to inspected public repositories (<span className="font-mono text-sky-300">DOCUMENTED</span>), planned SurfSense Local read-only adapters (<span className="font-mono text-indigo-300">PROPOSED</span>), or restricted local systems (<span className="font-mono text-amber-300">UNVERIFIED</span>).
           </p>
         </div>
 

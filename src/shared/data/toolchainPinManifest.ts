@@ -1,4 +1,4 @@
-import { ReviewedSourceId } from '../types/foundry';
+import { ReviewedSourceId } from '../types/foundry.ts';
 
 /**
  * Authoritative Pinned Source & Toolchain Manifest (Reconciled against live GitHub remotes).
@@ -193,6 +193,23 @@ export const PINNED_REPOSITORY_MANIFEST: readonly PinnedRepositoryEntry[] = [
       'UTQC Row-Honesty ledger (some-true | build | open) & UORC-SHA256-CHAIN-v1 (#uorc=)',
     ],
   },
+  {
+    sourceId: 'surfsense',
+    repository: 'MODSetter/SurfSense',
+    canonicalUrl: 'https://github.com/MODSetter/SurfSense',
+    pinnedCommitSha: '5d9e1294f59d58e8f037072fff5501885380101c',
+    shortSha: '5d9e1294',
+    pinnedDateUtc: '2026-11-24T05:55:17Z',
+    licenseSpdx: 'Apache-2.0',
+    originNote:
+      'Self-hosted local-first knowledge & workspace backend (surfsense_local v2.4.0, FastAPI + SQLite + Huey on http://127.0.0.1:8000) with air-gapped egress policy router.',
+    producedContracts: [
+      'GET /health & GET /workspaces (workspace discovery)',
+      'GET /workspaces/{workspace_id}/documents (read-only document inventory)',
+      'GET /workspaces/{workspace_id}/job-runs (Huey background run inspection)',
+      'GET /egress (air-gapped outbound provider policy)',
+    ],
+  },
 ] as const;
 
 export const CANONICAL_TOOLCHAIN_PIN_MAP: Record<ReviewedSourceId, string> = Object.fromEntries(
@@ -260,7 +277,7 @@ export const PINNED_TOOLCHAIN_BINARIES: readonly PinnedToolchainBinary[] = [
       'certify sync',
     ],
     availableInBrowserSandbox: false,
-    macStudioQualificationNote: 'Executes Cargo metadata + AST span routing strictly inside Windmill offline sandbox.',
+    macStudioQualificationNote: 'Executes Cargo metadata + AST span routing strictly inside local offline sandbox.',
   },
 ] as const;
 

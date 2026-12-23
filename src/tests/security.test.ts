@@ -368,8 +368,8 @@ test('durableLocalStore and syncService enforce strict allowlist export schema s
     name: 'Fixture Bearer sk-test-secret-token-999999 /Users/alice/private',
     purpose: 'INTERNAL_PURPOSE_BODY',
     apiCredentials: {
-      windmillToken: 'wm_live_secret_token_abc123',
-      lmStudioApiKey: 'sk-ant-secret-key-9876543210',
+      surfsenseApiToken: 'ss_live_secret_token_abc123',
+      localRagApiKey: 'sk-ant-secret-key-9876543210',
     },
   } as unknown as ProjectRecord;
 
@@ -449,7 +449,7 @@ test('durableLocalStore and syncService enforce strict allowlist export schema s
         projectId: project.id,
         kind: 'WORKFLOW_DISPATCH',
         label: 'INTERNAL_QUEUE_ITEM',
-        targetEndpoint: 'http://127.0.0.1:8080/secret',
+        targetEndpoint: 'http://127.0.0.1:8000/secret',
         createdAt: '2026-11-15T00:00:00Z',
         status: 'QUEUED_LOCAL',
       },
@@ -516,7 +516,7 @@ test('durableLocalStore and syncService enforce strict allowlist export schema s
   for (const forbidden of [
     'PRIVATE_CHAT_HISTORY_BODY_DO_NOT_EXPORT',
     'SECRET_TOP_LEVEL_TOKEN',
-    'wm_live_secret_token_abc123',
+    'ss_live_secret_token_abc123',
     'sk-ant-secret-key-9876543210',
     'sk-test-secret-token-999999',
     'wm_extra_leak_12345',
@@ -636,9 +636,9 @@ test('sanitizeExportBundle neutralizes hostile strings, prototype keys, and deep
   assert.ok(sanitized.projects[0].approvedTitle.includes('[STRIPPED_CREDENTIAL]'));
 });
 
-test('DEMO mode never dispatches a real Windmill job', async () => {
-  const { DemoWindmillExecutionService } = await import('../shared/adapters/windmillExecutionService.ts');
-  const demoService = new DemoWindmillExecutionService({
+test('DEMO mode never dispatches a real SurfSense job', async () => {
+  const { DemoSurfSenseExecutionService } = await import('../shared/adapters/surfsenseExecutionService.ts');
+  const demoService = new DemoSurfSenseExecutionService({
     fixtures: [],
     verifications: [],
     artifacts: [],
@@ -655,7 +655,7 @@ test('DEMO mode never dispatches a real Windmill job', async () => {
     idempotencyKey: 'idem-demo-guard',
     projectId: 'proj-sec-unit',
     workflowId: 'wf-lexlean-formal',
-    flowPath: 'f/uor_foundry/lexlean_formal',
+    flowPath: 'uor_foundry/lexlean_formal',
     flowVersion: '0.4.0',
     sourceRevision: SOURCE_REVISION,
     operatorApproved: true,

@@ -5,82 +5,94 @@ import {
   FoundrySourcePackageManifest,
   IntegrationMode,
   ProjectRecord,
+  SurfSenseConnectionDiagnostic,
+  SurfSenseDeploymentOption,
+  SurfSenseDocumentRecord,
+  SurfSenseEgressRule,
+  SurfSenseExecutionRequest,
+  SurfSenseHealthStatus,
+  SurfSenseJobIdentity,
+  SurfSenseJobRecord,
+  SurfSenseJobState,
+  SurfSenseWorkspaceSummary,
   VerifiedEvidenceRef,
   VerificationSuiteRecord,
-  WindmillConnectionDiagnostic,
-  WindmillDeploymentOption,
-  WindmillExecutionRequest,
-  WindmillHealthStatus,
-  WindmillJobIdentity,
-  WindmillJobRecord,
-  WindmillJobState,
-} from '../types/foundry';
-import { WINDMILL_ENDPOINTS, WINDMILL_TARGET_CONFIG } from './windmillAdapter';
+} from '../types/foundry.ts';
+import { SURFSENSE_ENDPOINTS, SURFSENSE_TARGET_CONFIG } from './surfsenseAdapter.ts';
 import {
-  ALLOWED_WINDMILL_WORKSPACE,
+  ALLOWED_LOCAL_WORKSPACE,
   buildValidatedCommandArgv,
   CANONICAL_COMMAND_BY_ID,
   CanonicalCommandId,
-  FIXED_WINDMILL_COMMAND_REGISTRY,
+  FIXED_COMMAND_REGISTRY,
   validateFixedRegistryCommand,
-} from './windmillCommandRegistry';
-import { evaluateProjectOfflineClosure } from '../services/holoArchiveValidator';
+} from './surfsenseCommandRegistry.ts';
+import { evaluateProjectOfflineClosure } from '../services/holoArchiveValidator.ts';
 import {
   buildCalculatorRuntimeHandoffPreview,
   CalculatorRuntimeHandoffPreview,
   SourcePackageRuntimeHandoffValidationResult,
   validateSourcePackageForRuntimeHandoff,
-} from '../services/sourceAuthoringService';
+} from '../services/sourceAuthoringService.ts';
 import {
   AuthorityTrustContext,
   verificationAuthorityService,
-} from '../services/verificationAuthorityService';
+} from '../services/verificationAuthorityService.ts';
 
 /**
- * Layer 4: Windmill Execution Services Interface.
+ * Layer 4: SurfSense Local Read-Only Services Interface.
  *
- * Designed for both deployment targets:
- *   A) Vite/React + authenticated local backend proxy (no tokens in browser)
- *   B) Windmill-native full-code app using generated `wmill.ts` backend bindings
- *
- * Real LOCAL mode remains unavailable until endpoints, authentication, and workspace
- * permissions for `uor-offline-foundry` are validated by a trusted local runtime.
+ * Targets SurfSense Community Local (`surfsense_local` v2.4.0, Apache-2.0) at
+ * `http://127.0.0.1:8000`. Document ingest, RAG chat/synthesis, compiler dispatch,
+ * triggers, and release authority remain disabled in read-only mode.
  */
-export interface WindmillExecutionService {
+export interface SurfSenseExecutionService {
   readonly mode: IntegrationMode;
-  readonly deploymentOption: WindmillDeploymentOption;
+  readonly deploymentOption: SurfSenseDeploymentOption;
   readonly workspace: string;
 
-  getLastVerifiedHealth?(): WindmillHealthStatus | null;
-  checkRuntimeHealth(): Promise<WindmillHealthStatus>;
+  getLastVerifiedHealth?(): SurfSenseHealthStatus | null;
+  checkRuntimeHealth(): Promise<SurfSenseHealthStatus>;
   validateIntakeLocally?(
-    input: WindmillIntakeValidationInput
-  ): Promise<WindmillIntakeValidationResult>;
+    input: SurfSenseIntakeValidationInput
+  ): Promise<SurfSenseIntakeValidationResult>;
+  listWorkspaces?(): Promise<
+    | { ok: true; workspaces: SurfSenseWorkspaceSummary[] }
+    | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }
+  >;
+  listDocuments?(workspaceId?: string): Promise<
+    | { ok: true; documents: SurfSenseDocumentRecord[] }
+    | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }
+  >;
+  getEgressPolicy?(): Promise<
+    | { ok: true; rules: SurfSenseEgressRule[] }
+    | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }
+  >;
   submitAuthorizedWorkflow(
-    request: WindmillExecutionRequest
-  ): Promise<{ ok: true; job: WindmillJobIdentity } | { ok: false; diagnostic: WindmillConnectionDiagnostic }>;
+    request: SurfSenseExecutionRequest
+  ): Promise<{ ok: true; job: SurfSenseJobIdentity } | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }>;
   getJobStatusAndResult(
     jobId: string
-  ): Promise<{ ok: true; record: WindmillJobRecord } | { ok: false; diagnostic: WindmillConnectionDiagnostic }>;
+  ): Promise<{ ok: true; record: SurfSenseJobRecord } | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }>;
   listApprovedExecutionHistory(
     projectId?: string
-  ): Promise<{ ok: boolean; records: WindmillJobRecord[]; diagnostic?: WindmillConnectionDiagnostic }>;
+  ): Promise<{ ok: boolean; records: SurfSenseJobRecord[]; diagnostic?: SurfSenseConnectionDiagnostic }>;
   readVerifiedEvidenceRefs(
     projectId: string
-  ): Promise<{ ok: boolean; evidence: VerifiedEvidenceRef[]; diagnostic?: WindmillConnectionDiagnostic }>;
+  ): Promise<{ ok: boolean; evidence: VerifiedEvidenceRef[]; diagnostic?: SurfSenseConnectionDiagnostic }>;
   reportConnectionFailure(
-    code: WindmillConnectionDiagnostic['code'],
+    code: SurfSenseConnectionDiagnostic['code'],
     reason: string
-  ): WindmillConnectionDiagnostic;
+  ): SurfSenseConnectionDiagnostic;
 }
 
-export interface WindmillSourcePackageSummaryInput {
+export interface SurfSenseSourcePackageSummaryInput {
   schema: string;
   packageId: string;
   packageClassification: string;
   isHoloArchive: boolean;
   reviewConfirmed: boolean;
-  targetWindmillWorkspace: string;
+  targetWorkspace: string;
   packageDigestSha256: string;
   expectedPackageDigestSha256?: string;
   lockfileRefs: string[];
@@ -91,7 +103,7 @@ export interface WindmillSourcePackageSummaryInput {
   }>;
 }
 
-export interface WindmillIntakeValidationInput {
+export interface SurfSenseIntakeValidationInput {
   projectName: string;
   productFamily: string;
   componentId: string;
@@ -101,18 +113,18 @@ export interface WindmillIntakeValidationInput {
   environmentDeclaration: string;
   sourceRevision: string;
   acknowledgeBoundary: boolean;
-  sourcePackage?: WindmillSourcePackageSummaryInput;
+  sourcePackage?: SurfSenseSourcePackageSummaryInput;
 }
 
-export type WindmillIntakeValidationOutcome =
+export type SurfSenseIntakeValidationOutcome =
   | 'LIVE VALIDATION'
   | 'DEMO'
   | 'UNAVAILABLE'
   | 'REJECTED';
 
-export interface WindmillIntakeValidationResult {
+export interface SurfSenseIntakeValidationResult {
   ok: boolean;
-  outcome: WindmillIntakeValidationOutcome;
+  outcome: SurfSenseIntakeValidationOutcome;
   valid: boolean;
   errors: Record<string, string>;
   validatedAt: string | null;
@@ -120,25 +132,105 @@ export interface WindmillIntakeValidationResult {
   workspace: string;
   sourcePackageValidated?: boolean;
   verifiedFileCount?: number;
-  diagnostic?: WindmillConnectionDiagnostic;
+  diagnostic?: SurfSenseConnectionDiagnostic;
+}
+
+export const REQUIRED_READONLY_CAPABILITIES = [
+  'GET /health',
+  'GET /workspaces',
+  'GET /workspaces/{workspace_id}/documents',
+  'GET /workspaces/{workspace_id}/job-runs',
+  'GET /egress',
+] as const;
+
+export interface SurfSenseReadOnlyHealthProbeResult {
+  reachable: boolean;
+  workspace: string;
+  authenticated: boolean;
+  permissionsValidated: boolean;
+  version?: string;
+  registeredCapabilities?: string[];
+  registeredFlows?: string[];
+  workspaceCount?: number;
+  contractStatus?: SurfSenseHealthStatus['contractStatus'];
+  diagnosticMessage?: string;
+}
+
+export interface SurfSenseReadOnlyJobFetchSuccess {
+  ok: true;
+  workspace: string;
+  sequence: number;
+  updatedAt: string;
+  record: SurfSenseJobRecord;
+}
+
+export interface SurfSenseReadOnlyJobFetchFailure {
+  ok: false;
+  code: SurfSenseConnectionDiagnostic['code'];
+  message: string;
+}
+
+export interface SurfSenseReadOnlyRuntimeTransport {
+  probeHealth(): Promise<SurfSenseReadOnlyHealthProbeResult>;
+  listWorkspaces?(): Promise<
+    | { ok: true; workspaces: SurfSenseWorkspaceSummary[] }
+    | { ok: false; code: SurfSenseConnectionDiagnostic['code']; message: string }
+  >;
+  listDocuments?(
+    workspaceId?: string
+  ): Promise<
+    | { ok: true; workspace: string; documents: SurfSenseDocumentRecord[] }
+    | { ok: false; code: SurfSenseConnectionDiagnostic['code']; message: string }
+  >;
+  getEgressPolicy?(): Promise<
+    | { ok: true; rules: SurfSenseEgressRule[] }
+    | { ok: false; code: SurfSenseConnectionDiagnostic['code']; message: string }
+  >;
+  validateIntake?(
+    input: SurfSenseIntakeValidationInput
+  ): Promise<SurfSenseIntakeValidationResult>;
+  fetchJobById(
+    jobId: string
+  ): Promise<SurfSenseReadOnlyJobFetchSuccess | SurfSenseReadOnlyJobFetchFailure>;
+  listJobs?(
+    projectId?: string
+  ): Promise<
+    | { ok: true; workspace: string; records: SurfSenseJobRecord[] }
+    | { ok: false; code: SurfSenseConnectionDiagnostic['code']; message: string }
+  >;
+  fetchVerifiedEvidence?(
+    projectId: string
+  ): Promise<
+    | { ok: true; workspace: string; evidence: VerifiedEvidenceRef[] }
+    | { ok: false; code: SurfSenseConnectionDiagnostic['code']; message: string }
+  >;
+  dispatchFlow?(
+    request: SurfSenseExecutionRequest & {
+      commandId?: CanonicalCommandId;
+      validatedArgv?: string[];
+      sourcePackageDigest?: string;
+    }
+  ): Promise<
+    | { ok: true; job: SurfSenseJobIdentity }
+    | { ok: false; code: SurfSenseConnectionDiagnostic['code']; message: string }
+  >;
 }
 
 /**
  * Browser-local DEMO execution service.
- * Strictly separates synthetic fixtures from real Mac Studio Windmill job records.
- * Never invents live Windmill job IDs or claims unregistered flows exist on disk.
+ * Strictly separates synthetic fixtures from live SurfSense Local job-run records.
  */
-export class DemoWindmillExecutionService implements WindmillExecutionService {
+export class DemoSurfSenseExecutionService implements SurfSenseExecutionService {
   readonly mode: IntegrationMode = 'DEMO';
-  readonly deploymentOption: WindmillDeploymentOption = 'VITE_AUTHENTICATED_LOCAL_PROXY';
-  readonly workspace = WINDMILL_TARGET_CONFIG.workspace;
+  readonly deploymentOption: SurfSenseDeploymentOption = 'VITE_AUTHENTICATED_LOCAL_PROXY';
+  readonly workspace = SURFSENSE_TARGET_CONFIG.workspace;
 
-  private readonly fixtures: WindmillJobRecord[];
+  private readonly fixtures: SurfSenseJobRecord[];
   private readonly verifications: VerificationSuiteRecord[];
   private readonly artifacts: ArtifactProvenanceRecord[];
 
   constructor(params: {
-    fixtures: WindmillJobRecord[];
+    fixtures: SurfSenseJobRecord[];
     verifications: VerificationSuiteRecord[];
     artifacts: ArtifactProvenanceRecord[];
   }) {
@@ -147,24 +239,24 @@ export class DemoWindmillExecutionService implements WindmillExecutionService {
     this.artifacts = params.artifacts;
   }
 
-  async checkRuntimeHealth(): Promise<WindmillHealthStatus> {
+  async checkRuntimeHealth(): Promise<SurfSenseHealthStatus> {
     return {
       mode: 'DEMO',
       deploymentOption: this.deploymentOption,
       workspace: this.workspace,
-      endpoint: WINDMILL_TARGET_CONFIG.baseUrl,
+      endpoint: SURFSENSE_TARGET_CONFIG.baseUrl,
       reachable: false,
       authenticated: false,
       permissionsValidated: false,
       checkedAt: new Date().toISOString(),
       diagnosticMessage:
-        'Running in browser-local DEMO mode. Self-hosted Windmill (http://127.0.0.1:8080) is NOT CONNECTED and browser internet connectivity does not imply local runtime availability.',
+        'Running in browser-local DEMO mode. Local SurfSense (http://127.0.0.1:8000) is NOT CONNECTED and browser internet connectivity does not imply local runtime availability.',
     };
   }
 
   async validateIntakeLocally(
-    _input: WindmillIntakeValidationInput
-  ): Promise<WindmillIntakeValidationResult> {
+    _input: SurfSenseIntakeValidationInput
+  ): Promise<SurfSenseIntakeValidationResult> {
     return {
       ok: false,
       outcome: 'UNAVAILABLE',
@@ -175,18 +267,45 @@ export class DemoWindmillExecutionService implements WindmillExecutionService {
       workspace: this.workspace,
       diagnostic: this.reportConnectionFailure(
         'NOT_CONNECTED',
-        'Local Windmill intake validation (u/admin/intake_validate) is UNAVAILABLE in DEMO mode. Simulated browser validation is never silently substituted for live Windmill validation.'
+        'Local SurfSense intake validation proxy (/api/surfsense/intake/validate) is UNAVAILABLE in DEMO mode. Simulated browser validation is never silently substituted for live validation.'
+      ),
+    };
+  }
+
+  async listWorkspaces() {
+    return {
+      ok: false as const,
+      diagnostic: this.reportConnectionFailure(
+        'NOT_CONNECTED',
+        'SurfSense workspaces unavailable in DEMO mode. Connect local surfsense_local backend on http://127.0.0.1:8000.'
+      ),
+    };
+  }
+
+  async listDocuments() {
+    return {
+      ok: false as const,
+      diagnostic: this.reportConnectionFailure(
+        'NOT_CONNECTED',
+        'SurfSense documents unavailable in DEMO mode. Connect local surfsense_local backend on http://127.0.0.1:8000.'
+      ),
+    };
+  }
+
+  async getEgressPolicy() {
+    return {
+      ok: false as const,
+      diagnostic: this.reportConnectionFailure(
+        'NOT_CONNECTED',
+        'SurfSense egress policy unavailable in DEMO mode. Connect local surfsense_local backend on http://127.0.0.1:8000.'
       ),
     };
   }
 
   async submitAuthorizedWorkflow(
-    request: WindmillExecutionRequest
-  ): Promise<{ ok: true; job: WindmillJobIdentity } | { ok: false; diagnostic: WindmillConnectionDiagnostic }> {
-    const endpoint = `${WINDMILL_TARGET_CONFIG.baseUrl}${WINDMILL_ENDPOINTS.runFlowByPath(
-      this.workspace,
-      request.flowPath
-    )}`;
+    request: SurfSenseExecutionRequest
+  ): Promise<{ ok: true; job: SurfSenseJobIdentity } | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }> {
+    const endpoint = `${SURFSENSE_TARGET_CONFIG.baseUrl}${SURFSENSE_ENDPOINTS.listJobRuns(this.workspace)}`;
     return {
       ok: false,
       diagnostic: {
@@ -195,8 +314,8 @@ export class DemoWindmillExecutionService implements WindmillExecutionService {
         workspace: this.workspace,
         code: 'SANDBOX_ISOLATED',
         message:
-          `Refused live Windmill dispatch (idempotencyKey: ${request.idempotencyKey}): ` +
-          `DEMO mode cannot submit workflows to unregistered flow "${request.flowPath}". Use simulated stage stepping in Build mode instead.`,
+          `Refused live execution dispatch (idempotencyKey: ${request.idempotencyKey}): ` +
+          `DEMO mode cannot dispatch compiler or job-run workflows to "${request.flowPath}". Use simulated stage stepping in Build mode instead.`,
         browserNavigatorOnline: typeof navigator !== 'undefined' ? navigator.onLine : false,
       },
     };
@@ -204,7 +323,7 @@ export class DemoWindmillExecutionService implements WindmillExecutionService {
 
   async getJobStatusAndResult(
     jobId: string
-  ): Promise<{ ok: true; record: WindmillJobRecord } | { ok: false; diagnostic: WindmillConnectionDiagnostic }> {
+  ): Promise<{ ok: true; record: SurfSenseJobRecord } | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }> {
     const fixture = this.fixtures.find((f) => f.jobId === jobId);
     if (fixture) {
       return { ok: true, record: fixture };
@@ -213,14 +332,14 @@ export class DemoWindmillExecutionService implements WindmillExecutionService {
       ok: false,
       diagnostic: this.reportConnectionFailure(
         'NOT_CONNECTED',
-        `Job "${jobId}" unavailable: live Windmill API is NOT CONNECTED.`
+        `Job run "${jobId}" unavailable: local SurfSense API is NOT CONNECTED.`
       ),
     };
   }
 
   async listApprovedExecutionHistory(
     projectId?: string
-  ): Promise<{ ok: boolean; records: WindmillJobRecord[]; diagnostic?: WindmillConnectionDiagnostic }> {
+  ): Promise<{ ok: boolean; records: SurfSenseJobRecord[]; diagnostic?: SurfSenseConnectionDiagnostic }> {
     const records = projectId
       ? this.fixtures.filter((f) => f.projectId === projectId)
       : this.fixtures;
@@ -229,14 +348,14 @@ export class DemoWindmillExecutionService implements WindmillExecutionService {
       records,
       diagnostic: this.reportConnectionFailure(
         'NOT_CONNECTED',
-        'Showing synthetic DEMO execution fixtures only. Live Windmill job history is NOT CONNECTED.'
+        'Showing synthetic DEMO fixtures only. Live SurfSense job-run history is NOT CONNECTED.'
       ),
     };
   }
 
   async readVerifiedEvidenceRefs(
     projectId: string
-  ): Promise<{ ok: boolean; evidence: VerifiedEvidenceRef[]; diagnostic?: WindmillConnectionDiagnostic }> {
+  ): Promise<{ ok: boolean; evidence: VerifiedEvidenceRef[]; diagnostic?: SurfSenseConnectionDiagnostic }> {
     const projectArtifacts = this.artifacts.filter((a) => a.projectId === projectId);
     const defaultDigest = projectArtifacts[0]?.sha256Digest ?? 'UNAVAILABLE';
     const evidence: VerifiedEvidenceRef[] = this.verifications
@@ -256,18 +375,18 @@ export class DemoWindmillExecutionService implements WindmillExecutionService {
       evidence,
       diagnostic: this.reportConnectionFailure(
         'NOT_CONNECTED',
-        'Authoritative Windmill evidence store is NOT CONNECTED. Displaying local reference & simulated status only.'
+        'Authoritative verification evidence store is NOT CONNECTED. Displaying local reference & simulated status only.'
       ),
     };
   }
 
   reportConnectionFailure(
-    code: WindmillConnectionDiagnostic['code'],
+    code: SurfSenseConnectionDiagnostic['code'],
     reason: string
-  ): WindmillConnectionDiagnostic {
+  ): SurfSenseConnectionDiagnostic {
     return {
       timestamp: new Date().toISOString(),
-      endpoint: WINDMILL_TARGET_CONFIG.baseUrl,
+      endpoint: SURFSENSE_TARGET_CONFIG.baseUrl,
       workspace: this.workspace,
       code,
       message: reason,
@@ -276,116 +395,48 @@ export class DemoWindmillExecutionService implements WindmillExecutionService {
   }
 }
 
-export const REQUIRED_READONLY_RUNNABLES = [
-  'backend/runtime_health.ts',
-  'backend/intake_validate.ts',
-  'backend/job_status.ts',
-] as const;
-
-export interface WindmillReadOnlyHealthProbeResult {
-  reachable: boolean;
-  workspace: string;
-  authenticated: boolean;
-  permissionsValidated: boolean;
-  registeredRunnables?: string[];
-  registeredFlows?: string[];
-  wmillContractStatus?: WindmillHealthStatus['wmillContractStatus'];
-  diagnosticMessage?: string;
-}
-
-export interface WindmillReadOnlyJobFetchSuccess {
-  ok: true;
-  workspace: string;
-  sequence: number;
-  updatedAt: string;
-  record: WindmillJobRecord;
-}
-
-export interface WindmillReadOnlyJobFetchFailure {
-  ok: false;
-  code: WindmillConnectionDiagnostic['code'];
-  message: string;
-}
-
-export interface WindmillReadOnlyRuntimeTransport {
-  probeHealth(): Promise<WindmillReadOnlyHealthProbeResult>;
-  validateIntake?(
-    input: WindmillIntakeValidationInput
-  ): Promise<WindmillIntakeValidationResult>;
-  fetchJobById(
-    jobId: string
-  ): Promise<WindmillReadOnlyJobFetchSuccess | WindmillReadOnlyJobFetchFailure>;
-  listJobs?(
-    projectId?: string
-  ): Promise<
-    | { ok: true; workspace: string; records: WindmillJobRecord[] }
-    | { ok: false; code: WindmillConnectionDiagnostic['code']; message: string }
-  >;
-  fetchVerifiedEvidence?(
-    projectId: string
-  ): Promise<
-    | { ok: true; workspace: string; evidence: VerifiedEvidenceRef[] }
-    | { ok: false; code: WindmillConnectionDiagnostic['code']; message: string }
-  >;
-  dispatchFlow?(
-    request: WindmillExecutionRequest & {
-      commandId?: CanonicalCommandId;
-      validatedArgv?: string[];
-      sourcePackageDigest?: string;
-    }
-  ): Promise<
-    | { ok: true; job: WindmillJobIdentity }
-    | { ok: false; code: WindmillConnectionDiagnostic['code']; message: string }
-  >;
-}
-
 /**
- * Fail-closed structural adapter for Option A (authenticated local backend proxy)
- * and Option B (Windmill-native `wmill.ts` full-code app bindings).
- * Keeps zero credentials in frontend code or browser storage.
- *
- * Enforces Phase A rules:
- * 1) Real read-only runtime health and runnable/flow registration check must succeed before dispatch.
- * 2) Rejects unreachable runtime, unauthorized workspace/credentials, missing flow registrations,
- *    invalid source-package hashes, and duplicate or stale out-of-order job responses.
+ * Fail-closed structural adapter for local SurfSense read-only integration.
+ * Keeps zero credentials in frontend code or browser storage and refuses
+ * unauthorized workspaces, duplicate responses, and stale out-of-order job responses.
  */
-export class FailClosedLocalWindmillService implements WindmillExecutionService {
+export class FailClosedLocalSurfSenseService implements SurfSenseExecutionService {
   readonly mode: IntegrationMode = 'LOCAL';
-  readonly deploymentOption: WindmillDeploymentOption;
-  readonly workspace = WINDMILL_TARGET_CONFIG.workspace;
+  readonly deploymentOption: SurfSenseDeploymentOption;
+  readonly workspace = SURFSENSE_TARGET_CONFIG.workspace;
   private readonly submittedIdempotencyKeys = new Set<string>();
   private readonly jobResponseWatermarks = new Map<
     string,
-    { sequence: number; updatedAt: string; state: WindmillJobState; responseSignatures: Set<string> }
+    { sequence: number; updatedAt: string; state: SurfSenseJobState; responseSignatures: Set<string> }
   >();
-  private lastHealthStatus: WindmillHealthStatus | null = null;
-  private transport?: WindmillReadOnlyRuntimeTransport;
+  private lastHealthStatus: SurfSenseHealthStatus | null = null;
+  private transport?: SurfSenseReadOnlyRuntimeTransport;
 
   constructor(
-    deploymentOption: WindmillDeploymentOption = 'VITE_AUTHENTICATED_LOCAL_PROXY',
-    transport?: WindmillReadOnlyRuntimeTransport
+    deploymentOption: SurfSenseDeploymentOption = 'VITE_AUTHENTICATED_LOCAL_PROXY',
+    transport?: SurfSenseReadOnlyRuntimeTransport
   ) {
     this.deploymentOption = deploymentOption;
     this.transport = transport;
   }
 
-  bindTransport(transport?: WindmillReadOnlyRuntimeTransport): void {
+  bindTransport(transport?: SurfSenseReadOnlyRuntimeTransport): void {
     this.transport = transport;
     this.lastHealthStatus = null;
   }
 
-  getLastVerifiedHealth(): WindmillHealthStatus | null {
+  getLastVerifiedHealth(): SurfSenseHealthStatus | null {
     return this.lastHealthStatus;
   }
 
-  async checkRuntimeHealth(): Promise<WindmillHealthStatus> {
+  async checkRuntimeHealth(): Promise<SurfSenseHealthStatus> {
     const endpointLabel =
-      this.deploymentOption === 'WINDMILL_NATIVE_WMILL_TS'
-        ? 'wmill.ts (Windmill Workspace Session)'
-        : '/api/windmill/health -> http://127.0.0.1:8080';
+      this.deploymentOption === 'SURFSENSE_DOCKER_CADDY_STACK'
+        ? 'SurfSense Docker/Caddy Proxy -> /api/surfsense/health'
+        : '/api/surfsense/health -> http://127.0.0.1:8000';
 
     if (!this.transport) {
-      const status: WindmillHealthStatus = {
+      const status: SurfSenseHealthStatus = {
         mode: 'LOCAL',
         deploymentOption: this.deploymentOption,
         workspace: this.workspace,
@@ -394,13 +445,13 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         authenticated: false,
         permissionsValidated: false,
         checkedAt: new Date().toISOString(),
-        registeredRunnables: [],
+        registeredCapabilities: [],
         registeredFlows: [],
-        wmillContractStatus: 'WMILL_TS_NOT_GENERATED',
+        contractStatus: 'LOCAL_CONTRACT_ONLY',
         readOnlyHealthVerified: false,
         dispatchEnabled: false,
         diagnosticMessage:
-          'LOCAL mode remains unavailable: endpoint authentication and workspace permissions for "uor-offline-foundry" have not been validated.',
+          'LOCAL mode remains unavailable: SurfSense endpoint authentication and workspace validation for "uor-offline-foundry" have not been confirmed.',
       };
       this.lastHealthStatus = status;
       return status;
@@ -409,7 +460,7 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
     try {
       const probe = await this.transport.probeHealth();
       if (!probe.reachable) {
-        const status: WindmillHealthStatus = {
+        const status: SurfSenseHealthStatus = {
           mode: 'LOCAL',
           deploymentOption: this.deploymentOption,
           workspace: this.workspace,
@@ -418,21 +469,21 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
           authenticated: false,
           permissionsValidated: false,
           checkedAt: new Date().toISOString(),
-          registeredRunnables: [],
+          registeredCapabilities: [],
           registeredFlows: [],
-          wmillContractStatus: probe.wmillContractStatus ?? 'WMILL_TS_NOT_GENERATED',
+          contractStatus: probe.contractStatus ?? 'LOCAL_CONTRACT_ONLY',
           readOnlyHealthVerified: false,
           dispatchEnabled: false,
           diagnosticMessage:
             probe.diagnosticMessage ??
-            'LOCAL Windmill runtime at http://127.0.0.1:8080 is unreachable.',
+            'Local SurfSense backend at http://127.0.0.1:8000 is unreachable.',
         };
         this.lastHealthStatus = status;
         return status;
       }
 
-      if (probe.workspace !== ALLOWED_WINDMILL_WORKSPACE) {
-        const status: WindmillHealthStatus = {
+      if (probe.workspace !== ALLOWED_LOCAL_WORKSPACE) {
+        const status: SurfSenseHealthStatus = {
           mode: 'LOCAL',
           deploymentOption: this.deploymentOption,
           workspace: probe.workspace,
@@ -441,19 +492,19 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
           authenticated: false,
           permissionsValidated: false,
           checkedAt: new Date().toISOString(),
-          registeredRunnables: probe.registeredRunnables ?? [],
+          registeredCapabilities: probe.registeredCapabilities ?? [],
           registeredFlows: probe.registeredFlows ?? [],
-          wmillContractStatus: probe.wmillContractStatus,
+          contractStatus: probe.contractStatus,
           readOnlyHealthVerified: false,
           dispatchEnabled: false,
-          diagnosticMessage: `Refused unauthorized Windmill workspace "${probe.workspace}". Only "${ALLOWED_WINDMILL_WORKSPACE}" is permitted.`,
+          diagnosticMessage: `Refused unauthorized SurfSense workspace "${probe.workspace}". Only "${ALLOWED_LOCAL_WORKSPACE}" is permitted.`,
         };
         this.lastHealthStatus = status;
         return status;
       }
 
       if (!probe.authenticated || !probe.permissionsValidated) {
-        const status: WindmillHealthStatus = {
+        const status: SurfSenseHealthStatus = {
           mode: 'LOCAL',
           deploymentOption: this.deploymentOption,
           workspace: this.workspace,
@@ -462,26 +513,23 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
           authenticated: Boolean(probe.authenticated),
           permissionsValidated: Boolean(probe.permissionsValidated),
           checkedAt: new Date().toISOString(),
-          registeredRunnables: probe.registeredRunnables ?? [],
+          registeredCapabilities: probe.registeredCapabilities ?? [],
           registeredFlows: probe.registeredFlows ?? [],
-          wmillContractStatus: probe.wmillContractStatus,
+          contractStatus: probe.contractStatus,
           readOnlyHealthVerified: false,
           dispatchEnabled: false,
           diagnosticMessage:
             probe.diagnosticMessage ??
-            `Windmill credentials or workspace RBAC permissions for "${ALLOWED_WINDMILL_WORKSPACE}" failed validation.`,
+            `SurfSense credentials or workspace permissions for "${ALLOWED_LOCAL_WORKSPACE}" failed validation.`,
         };
         this.lastHealthStatus = status;
         return status;
       }
 
-      const registeredRunnables = probe.registeredRunnables ?? [];
+      const registeredCapabilities = probe.registeredCapabilities ?? [];
       const registeredFlows = probe.registeredFlows ?? [];
-      const hasReadOnlyRunnables = REQUIRED_READONLY_RUNNABLES.every((r) =>
-        registeredRunnables.includes(r)
-      );
 
-      const status: WindmillHealthStatus = {
+      const status: SurfSenseHealthStatus = {
         mode: 'LOCAL',
         deploymentOption: this.deploymentOption,
         workspace: this.workspace,
@@ -490,23 +538,21 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         authenticated: true,
         permissionsValidated: true,
         checkedAt: new Date().toISOString(),
-        registeredRunnables,
+        version: probe.version ?? SURFSENSE_TARGET_CONFIG.version,
+        registeredCapabilities,
         registeredFlows,
-        wmillContractStatus:
-          probe.wmillContractStatus ??
-          (this.deploymentOption === 'WINDMILL_NATIVE_WMILL_TS'
-            ? 'WMILL_CONTRACT_VALIDATED'
-            : 'LOCAL_PROXY_VALIDATED'),
-        readOnlyHealthVerified: hasReadOnlyRunnables,
-        dispatchEnabled: hasReadOnlyRunnables && registeredFlows.length > 0,
+        workspaceCount: probe.workspaceCount,
+        contractStatus: probe.contractStatus ?? 'LOCAL_PROXY_VALIDATED',
+        readOnlyHealthVerified: true,
+        dispatchEnabled: false,
         diagnosticMessage:
           probe.diagnosticMessage ??
-          `Authenticated LOCAL connection to "${this.workspace}" verified (${registeredRunnables.length} runnable(s), ${registeredFlows.length} flow(s) registered).`,
+          `Authenticated read-only LOCAL SurfSense connection active ("${this.workspace}" @ http://127.0.0.1:8000). Document ingest, RAG synthesis, compiler execution, and release remain disabled.`,
       };
       this.lastHealthStatus = status;
       return status;
     } catch (err) {
-      const status: WindmillHealthStatus = {
+      const status: SurfSenseHealthStatus = {
         mode: 'LOCAL',
         deploymentOption: this.deploymentOption,
         workspace: this.workspace,
@@ -515,25 +561,85 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         authenticated: false,
         permissionsValidated: false,
         checkedAt: new Date().toISOString(),
-        registeredRunnables: [],
+        registeredCapabilities: [],
         registeredFlows: [],
         readOnlyHealthVerified: false,
         dispatchEnabled: false,
-        diagnosticMessage: `Windmill health probe error: ${err instanceof Error ? err.message : String(err)}`,
+        diagnosticMessage: `SurfSense health probe error: ${err instanceof Error ? err.message : String(err)}`,
       };
       this.lastHealthStatus = status;
       return status;
     }
   }
 
+  async listWorkspaces() {
+    if (!this.transport || typeof this.transport.listWorkspaces !== 'function') {
+      return {
+        ok: false as const,
+        diagnostic: this.reportConnectionFailure(
+          'NOT_CONNECTED',
+          'SurfSense workspace listing transport is not configured.'
+        ),
+      };
+    }
+    const res = await this.transport.listWorkspaces();
+    if (!res.ok) {
+      return {
+        ok: false as const,
+        diagnostic: this.reportConnectionFailure(res.code, res.message),
+      };
+    }
+    return { ok: true as const, workspaces: res.workspaces };
+  }
+
+  async listDocuments(workspaceId?: string) {
+    if (!this.transport || typeof this.transport.listDocuments !== 'function') {
+      return {
+        ok: false as const,
+        diagnostic: this.reportConnectionFailure(
+          'NOT_CONNECTED',
+          'SurfSense document listing transport is not configured.'
+        ),
+      };
+    }
+    const res = await this.transport.listDocuments(workspaceId ?? this.workspace);
+    if (!res.ok) {
+      return {
+        ok: false as const,
+        diagnostic: this.reportConnectionFailure(res.code, res.message),
+      };
+    }
+    return { ok: true as const, documents: res.documents };
+  }
+
+  async getEgressPolicy() {
+    if (!this.transport || typeof this.transport.getEgressPolicy !== 'function') {
+      return {
+        ok: false as const,
+        diagnostic: this.reportConnectionFailure(
+          'NOT_CONNECTED',
+          'SurfSense egress policy transport is not configured.'
+        ),
+      };
+    }
+    const res = await this.transport.getEgressPolicy();
+    if (!res.ok) {
+      return {
+        ok: false as const,
+        diagnostic: this.reportConnectionFailure(res.code, res.message),
+      };
+    }
+    return { ok: true as const, rules: res.rules };
+  }
+
   async submitAuthorizedWorkflow(
-    request: WindmillExecutionRequest & {
+    request: SurfSenseExecutionRequest & {
       commandId?: string;
       rawCommandString?: string;
       projectRelativePath?: string;
       sourcePackage?: string | FoundrySourcePackageManifest;
     }
-  ): Promise<{ ok: true; job: WindmillJobIdentity } | { ok: false; diagnostic: WindmillConnectionDiagnostic }> {
+  ): Promise<{ ok: true; job: SurfSenseJobIdentity } | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }> {
     let validatedArgv: string[] | undefined;
 
     if (request.rawCommandString || request.commandId) {
@@ -585,24 +691,23 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         ok: false,
         diagnostic: this.reportConnectionFailure(
           'AUTH_NOT_VALIDATED',
-          `Cannot submit "${request.flowPath}": LOCAL Windmill backend authentication and flow registration are not validated.`
+          `Cannot submit "${request.flowPath}": LOCAL SurfSense backend authentication and permissions are not validated.`
         ),
       };
     }
 
-    // Require read-only runtime health to be verified before enabling dispatch
     const health = this.lastHealthStatus ?? (await this.checkRuntimeHealth());
     if (!health.reachable) {
       return {
         ok: false,
         diagnostic: this.reportConnectionFailure(
           'NOT_CONNECTED',
-          `Cannot submit "${request.flowPath}": Windmill runtime is unreachable.`
+          `Cannot submit "${request.flowPath}": SurfSense backend is unreachable.`
         ),
       };
     }
     if (
-      health.workspace !== ALLOWED_WINDMILL_WORKSPACE ||
+      health.workspace !== ALLOWED_LOCAL_WORKSPACE ||
       !health.authenticated ||
       !health.permissionsValidated
     ) {
@@ -622,7 +727,7 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         ok: false,
         diagnostic: this.reportConnectionFailure(
           'FLOW_UNREGISTERED',
-          `Refused dispatch: Windmill flow "${request.flowPath}" is not registered in workspace "${this.workspace}".`
+          `Refused dispatch: "${request.flowPath}" is not enabled for execution in read-only workspace "${this.workspace}".`
         ),
       };
     }
@@ -642,7 +747,7 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         ok: false,
         diagnostic: this.reportConnectionFailure(
           'FLOW_UNREGISTERED',
-          `Read-only connection verified for "${this.workspace}", but workflow dispatch binding is not enabled on this transport.`
+          `Read-only SurfSense connection verified for "${this.workspace}", but workflow dispatch is disabled on this transport.`
         ),
       };
     }
@@ -668,13 +773,13 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
 
   async getJobStatusAndResult(
     jobId: string
-  ): Promise<{ ok: true; record: WindmillJobRecord } | { ok: false; diagnostic: WindmillConnectionDiagnostic }> {
+  ): Promise<{ ok: true; record: SurfSenseJobRecord } | { ok: false; diagnostic: SurfSenseConnectionDiagnostic }> {
     if (!this.transport) {
       return {
         ok: false as const,
         diagnostic: this.reportConnectionFailure(
           'NOT_CONNECTED',
-          `Cannot query Windmill job "${jobId}" because LOCAL runtime is unvalidated.`
+          `Cannot query SurfSense job run "${jobId}" because LOCAL runtime is unvalidated.`
         ),
       };
     }
@@ -685,12 +790,12 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         ok: false as const,
         diagnostic: this.reportConnectionFailure(
           'NOT_CONNECTED',
-          `Cannot retrieve job "${jobId}": Windmill runtime is unreachable.`
+          `Cannot retrieve job run "${jobId}": SurfSense backend is unreachable.`
         ),
       };
     }
     if (
-      health.workspace !== ALLOWED_WINDMILL_WORKSPACE ||
+      health.workspace !== ALLOWED_LOCAL_WORKSPACE ||
       !health.authenticated ||
       !health.permissionsValidated
     ) {
@@ -698,7 +803,7 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         ok: false as const,
         diagnostic: this.reportConnectionFailure(
           'AUTH_NOT_VALIDATED',
-          `Cannot retrieve job "${jobId}": unauthorized workspace or invalid credentials.`
+          `Cannot retrieve job run "${jobId}": unauthorized workspace or invalid credentials.`
         ),
       };
     }
@@ -711,7 +816,7 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
       };
     }
 
-    if (res.workspace !== ALLOWED_WINDMILL_WORKSPACE) {
+    if (res.workspace !== ALLOWED_LOCAL_WORKSPACE) {
       return {
         ok: false as const,
         diagnostic: this.reportConnectionFailure(
@@ -779,10 +884,10 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
     if (!this.transport || typeof this.transport.listJobs !== 'function') {
       return {
         ok: false,
-        records: [] as WindmillJobRecord[],
+        records: [] as SurfSenseJobRecord[],
         diagnostic: this.reportConnectionFailure(
           'NOT_CONNECTED',
-          'No approved live Windmill execution history available while LOCAL runtime is disconnected.'
+          'No live SurfSense job-run history available while LOCAL runtime is disconnected.'
         ),
       };
     }
@@ -791,7 +896,7 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
     if (!health.reachable || !health.authenticated || !health.permissionsValidated) {
       return {
         ok: false,
-        records: [] as WindmillJobRecord[],
+        records: [] as SurfSenseJobRecord[],
         diagnostic: this.reportConnectionFailure(
           health.reachable ? 'AUTH_NOT_VALIDATED' : 'NOT_CONNECTED',
           health.diagnosticMessage
@@ -803,7 +908,7 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
     if (!res.ok) {
       return {
         ok: false,
-        records: [] as WindmillJobRecord[],
+        records: [] as SurfSenseJobRecord[],
         diagnostic: this.reportConnectionFailure(res.code, res.message),
       };
     }
@@ -820,7 +925,7 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         evidence: [] as VerifiedEvidenceRef[],
         diagnostic: this.reportConnectionFailure(
           'NOT_CONNECTED',
-          'Authoritative Windmill evidence store is unreachable.'
+          'Authoritative verification evidence store is unreachable.'
         ),
       };
     }
@@ -852,8 +957,8 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
   }
 
   async validateIntakeLocally(
-    input: WindmillIntakeValidationInput
-  ): Promise<WindmillIntakeValidationResult> {
+    input: SurfSenseIntakeValidationInput
+  ): Promise<SurfSenseIntakeValidationResult> {
     if (!this.transport || typeof this.transport.validateIntake !== 'function') {
       return {
         ok: false,
@@ -865,12 +970,12 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
         workspace: this.workspace,
         diagnostic: this.reportConnectionFailure(
           'NOT_CONNECTED',
-          'Local Windmill intake validation transport is not configured.'
+          'Local SurfSense intake validation transport is not configured.'
         ),
       };
     }
 
-    if (this.workspace !== ALLOWED_WINDMILL_WORKSPACE) {
+    if (this.workspace !== ALLOWED_LOCAL_WORKSPACE) {
       return {
         ok: false,
         outcome: 'UNAVAILABLE',
@@ -890,12 +995,12 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
   }
 
   reportConnectionFailure(
-    code: WindmillConnectionDiagnostic['code'],
+    code: SurfSenseConnectionDiagnostic['code'],
     reason: string
-  ): WindmillConnectionDiagnostic {
+  ): SurfSenseConnectionDiagnostic {
     return {
       timestamp: new Date().toISOString(),
-      endpoint: WINDMILL_TARGET_CONFIG.baseUrl,
+      endpoint: SURFSENSE_TARGET_CONFIG.baseUrl,
       workspace: this.workspace,
       code,
       message: reason,
@@ -905,17 +1010,17 @@ export class FailClosedLocalWindmillService implements WindmillExecutionService 
 }
 
 export interface UorustWorkspaceModelContract {
-  flowPath: 'f/uor_foundry/uorust_model_workspace';
+  flowPath: 'uor_foundry/uorust_model_workspace';
   targetWorkspace: string;
   flowRegisteredInWorkspace: false;
   browserCargoExecutionAllowed: false;
-  request: WindmillExecutionRequest;
+  request: SurfSenseExecutionRequest;
   preconditions: string[];
   failClosedNotice: string;
 }
 
 /**
- * Prepares the future Windmill job contract for modeling an existing Rust workspace
+ * Prepares the future offline job contract for modeling an existing Rust workspace
  * with afflom/UORust without executing arbitrary Cargo build scripts in-browser.
  */
 export function prepareRustWorkspaceModelContract(params: {
@@ -926,8 +1031,8 @@ export function prepareRustWorkspaceModelContract(params: {
   const safeRevision = params.sourceRevision.trim() || 'UNSPECIFIED';
   const requestedAt = new Date().toISOString();
   return {
-    flowPath: 'f/uor_foundry/uorust_model_workspace',
-    targetWorkspace: WINDMILL_TARGET_CONFIG.workspace,
+    flowPath: 'uor_foundry/uorust_model_workspace',
+    targetWorkspace: SURFSENSE_TARGET_CONFIG.workspace,
     flowRegisteredInWorkspace: false,
     browserCargoExecutionAllowed: false,
     request: {
@@ -935,23 +1040,23 @@ export function prepareRustWorkspaceModelContract(params: {
       idempotencyKey: `uorust-model:${params.projectId}:${safeRevision}`,
       projectId: params.projectId,
       workflowId: 'wf-uorust-modeling',
-      flowPath: 'f/uor_foundry/uorust_model_workspace',
+      flowPath: 'uor_foundry/uorust_model_workspace',
       flowVersion: '5868afe3-candidate',
       sourceRevision: safeRevision,
       operatorApproved: false,
       requestedAt,
     },
     preconditions: [
-      'Validated LOCAL Windmill endpoint (uor-offline-foundry) with offline Cargo.lock isolation.',
+      'Validated LOCAL offline runtime (uor-offline-foundry) with offline Cargo.lock isolation.',
       'Pinned afflom/UORust (5868afe3) route table (model/routes.toml) and non-defaulting span admission (UE-03, UE-06).',
       'Separate LexLean & PrismPM independent verification suites required after projection (Cargo build is never verification).',
     ],
     failClosedNotice:
-      `Browser preview refuses executing Cargo/build.rs directly (${params.declaredInputs || 'no Cargo path'}). Dispatch remains blocked until LOCAL Windmill is validated.`,
+      `Browser preview refuses executing Cargo/build.rs directly (${params.declaredInputs || 'no Cargo path'}). Compiler dispatch remains disabled in read-only SurfSense mode.`,
   };
 }
 
-export interface MockWindmillBackendHealth {
+export interface MockSurfSenseBackendHealth {
   reachable: boolean;
   workspace: string;
   authenticated: boolean;
@@ -960,7 +1065,7 @@ export interface MockWindmillBackendHealth {
   activeSourceRevision?: string;
 }
 
-export interface MockWindmillJobPollResponse {
+export interface MockSurfSenseJobPollResponse {
   status: 'QUEUED' | 'RUNNING' | 'COMPLETED' | 'CANCELLED' | 'FAILED' | 'TIMED_OUT';
   stageResults?: Array<{ stage: string; commandId: CanonicalCommandId; exitCode: number }>;
   producedManifests?: Array<{
@@ -972,8 +1077,8 @@ export interface MockWindmillJobPollResponse {
   errorReason?: string;
 }
 
-export interface WindmillMockTransport {
-  checkHealth(): Promise<MockWindmillBackendHealth>;
+export interface SurfSenseMockTransport {
+  checkHealth(): Promise<MockSurfSenseBackendHealth>;
   submitJob(payload: {
     commandId: CanonicalCommandId;
     idempotencyKey: string;
@@ -984,7 +1089,7 @@ export interface WindmillMockTransport {
     | { ok: true; jobId: string; status: 'QUEUED' }
     | { ok: false; code: 'DUPLICATE_COMMAND_REFUSED' | 'WORKER_UNAVAILABLE' | 'SOURCE_REVISION_MISMATCH'; reason: string }
   >;
-  pollJob(jobId: string): Promise<MockWindmillJobPollResponse>;
+  pollJob(jobId: string): Promise<MockSurfSenseJobPollResponse>;
   cancelJob(jobId: string): Promise<{ ok: boolean; status: 'CANCELLED' | 'NOT_FOUND'; reason?: string }>;
 }
 
@@ -1010,7 +1115,7 @@ export interface GovernedWorkflowContractResult {
   jobId?: string;
   failureCode?: WorkflowContractFailureCode;
   reason: string;
-  pollHistory: MockWindmillJobPollResponse['status'][];
+  pollHistory: MockSurfSenseJobPollResponse['status'][];
   reconciledArtifactCount: number;
   verificationState: 'VERIFIED' | 'NOT VERIFIED';
   releaseStatus: 'ELIGIBLE_FOR_PRODUCTION_RELEASE' | 'RELEASE BLOCKED';
@@ -1018,10 +1123,10 @@ export interface GovernedWorkflowContractResult {
 
 /**
  * Deterministic workflow integration contract evaluator used against a real or mocked
- * Windmill backend transport (never fakes local Mac Studio success in live browser UI).
+ * local backend transport (never fakes local execution success in live browser UI).
  */
 export async function executeGovernedWorkflowContract(params: {
-  transport: WindmillMockTransport;
+  transport: SurfSenseMockTransport;
   project: ProjectRecord;
   commandId: CanonicalCommandId;
   idempotencyKey: string;
@@ -1034,7 +1139,7 @@ export async function executeGovernedWorkflowContract(params: {
   artifacts: ArtifactProvenanceRecord[];
   approvals: ApprovalDecisionRecord[];
 }): Promise<GovernedWorkflowContractResult> {
-  const workspace = params.workspace ?? ALLOWED_WINDMILL_WORKSPACE;
+  const workspace = params.workspace ?? ALLOWED_LOCAL_WORKSPACE;
   const verStateFallback = verificationAuthorityService.evaluateProjectAuthority({
     project: params.project,
     verifications: params.verifications,
@@ -1042,12 +1147,12 @@ export async function executeGovernedWorkflowContract(params: {
     approvals: params.approvals,
   });
 
-  if (workspace !== ALLOWED_WINDMILL_WORKSPACE) {
+  if (workspace !== ALLOWED_LOCAL_WORKSPACE) {
     return {
       ok: false,
       finalJobStatus: 'REFUSED',
       failureCode: 'WORKSPACE_MISMATCH',
-      reason: `Refused workspace "${workspace}": only "${ALLOWED_WINDMILL_WORKSPACE}" is allowed.`,
+      reason: `Refused workspace "${workspace}": only "${ALLOWED_LOCAL_WORKSPACE}" is allowed.`,
       pollHistory: [],
       reconciledArtifactCount: 0,
       verificationState: verStateFallback.overallVerificationState,
@@ -1055,7 +1160,7 @@ export async function executeGovernedWorkflowContract(params: {
     };
   }
 
-  const registryEntry = FIXED_WINDMILL_COMMAND_REGISTRY.find((c) => c.commandId === params.commandId);
+  const registryEntry = FIXED_COMMAND_REGISTRY.find((c) => c.commandId === params.commandId);
   const cmdCheck = validateFixedRegistryCommand({
     commandId: params.commandId,
     projectRelativePath: params.projectRelativePath,
@@ -1087,7 +1192,6 @@ export async function executeGovernedWorkflowContract(params: {
     };
   }
 
-  // Lockfile closure pre-flight for locked commands or build/verify stages
   const authoredLocks = params.project.authoringWorkspace?.files
     .filter((f) => f.kind === 'lockfile')
     .map((f) => f.path);
@@ -1119,7 +1223,7 @@ export async function executeGovernedWorkflowContract(params: {
       ok: false,
       finalJobStatus: 'REFUSED',
       failureCode: 'WORKER_UNAVAILABLE',
-      reason: 'Windmill worker or Mac Studio session unavailable/unauthenticated.',
+      reason: 'Local SurfSense backend unavailable or unauthenticated.',
       pollHistory: [],
       reconciledArtifactCount: 0,
       verificationState: verStateFallback.overallVerificationState,
@@ -1132,7 +1236,7 @@ export async function executeGovernedWorkflowContract(params: {
       ok: false,
       finalJobStatus: 'REFUSED',
       failureCode: 'MISSING_SDK_BINARY',
-      reason: `Required SDK binary missing on worker: ${(health.missingSdkBinaries ?? [registryEntry.executable]).join(', ')}.`,
+      reason: `Required SDK binary missing: ${(health.missingSdkBinaries ?? [registryEntry.executable]).join(', ')}.`,
       pollHistory: [],
       reconciledArtifactCount: 0,
       verificationState: verStateFallback.overallVerificationState,
@@ -1145,7 +1249,7 @@ export async function executeGovernedWorkflowContract(params: {
       ok: false,
       finalJobStatus: 'REFUSED',
       failureCode: 'SOURCE_REVISION_MISMATCH',
-      reason: `Worker checked out "${health.activeSourceRevision}" which does not match project sourceRevision "${params.project.sourceRevision}".`,
+      reason: `Runtime checked out "${health.activeSourceRevision}" which does not match project sourceRevision "${params.project.sourceRevision}".`,
       pollHistory: [],
       reconciledArtifactCount: 0,
       verificationState: verStateFallback.overallVerificationState,
@@ -1174,9 +1278,9 @@ export async function executeGovernedWorkflowContract(params: {
     };
   }
 
-  const pollHistory: MockWindmillJobPollResponse['status'][] = [submission.status];
+  const pollHistory: MockSurfSenseJobPollResponse['status'][] = [submission.status];
   const maxPolls = params.maxPolls ?? 5;
-  let finalResponse: MockWindmillJobPollResponse | null = null;
+  let finalResponse: MockSurfSenseJobPollResponse | null = null;
 
   for (let i = 0; i < maxPolls; i++) {
     const polled = await params.transport.pollJob(submission.jobId);
@@ -1191,7 +1295,7 @@ export async function executeGovernedWorkflowContract(params: {
         finalJobStatus: 'CANCELLED',
         jobId: submission.jobId,
         failureCode: 'JOB_CANCELLED',
-        reason: cancelRes.reason ?? `Operator cancelled Windmill job "${submission.jobId}".`,
+        reason: cancelRes.reason ?? `Operator cancelled job "${submission.jobId}".`,
         pollHistory,
         reconciledArtifactCount: 0,
         verificationState: verStateFallback.overallVerificationState,
@@ -1210,7 +1314,7 @@ export async function executeGovernedWorkflowContract(params: {
       finalJobStatus: 'FAILED',
       jobId: submission.jobId,
       failureCode: 'JOB_FAILED',
-      reason: finalResponse?.errorReason ?? 'Windmill job failed during stage execution.',
+      reason: finalResponse?.errorReason ?? 'Job failed during stage execution.',
       pollHistory,
       reconciledArtifactCount: 0,
       verificationState: verStateFallback.overallVerificationState,
@@ -1224,7 +1328,7 @@ export async function executeGovernedWorkflowContract(params: {
       finalJobStatus: 'TIMED_OUT',
       jobId: submission.jobId,
       failureCode: 'JOB_TIMED_OUT',
-      reason: finalResponse.errorReason ?? `Windmill job "${submission.jobId}" exceeded poll/deadline budget.`,
+      reason: finalResponse.errorReason ?? `Job "${submission.jobId}" exceeded poll/deadline budget.`,
       pollHistory,
       reconciledArtifactCount: 0,
       verificationState: verStateFallback.overallVerificationState,
@@ -1263,7 +1367,6 @@ export async function executeGovernedWorkflowContract(params: {
     }
   }
 
-  // Independent verification & release authority ALWAYS re-evaluated fail-closed (no implicit release from job completion)
   const postAuth = verificationAuthorityService.evaluateProjectAuthority({
     project: params.project,
     verifications: params.verifications,
@@ -1310,16 +1413,15 @@ export interface AuthoritativeEvidenceStateSummary {
 }
 
 /**
- * Phase C.3, C.4, C.5: Evaluates the 7 authoritative lifecycle states
- * (`PREPARED`, `REGISTERED`, `RUNNING`, `BUILT`, `VERIFIED`, `BLOCKED`, `RELEASE APPROVED`)
- * strictly from authoritative runtime, artifact, verifier, and human governance records.
- * Browser structural preflight, AI responses, and simulated runs never satisfy `VERIFIED` or `RELEASE APPROVED`.
+ * Evaluates the 7 authoritative lifecycle states strictly from authoritative runtime,
+ * artifact, verifier, and human governance records. Browser preflight, AI responses,
+ * and SurfSense ingestion jobs never satisfy `VERIFIED` or `RELEASE APPROVED`.
  */
 export function evaluateAuthoritativeEvidenceLifecycle(params: {
   project: ProjectRecord;
-  health?: WindmillHealthStatus | null;
+  health?: SurfSenseHealthStatus | null;
   sourcePackageValidated?: boolean;
-  activeJobRecords?: WindmillJobRecord[];
+  activeJobRecords?: SurfSenseJobRecord[];
   artifacts: ArtifactProvenanceRecord[];
   verifications: VerificationSuiteRecord[];
   approvals: ApprovalDecisionRecord[];
@@ -1355,7 +1457,6 @@ export function evaluateAuthoritativeEvidenceLifecycle(params: {
 
   const isRunning = realJobs.some((j) => j.state === 'RUNNING' || j.state === 'QUEUED');
 
-  // Browser PREFLIGHT_CHECKED / synthetic fixtures never count as genuine Mac Studio BUILT outputs
   const isBuilt = projectArtifacts.some(
     (a) =>
       !a.isSyntheticFixture &&
@@ -1391,7 +1492,7 @@ export function evaluateAuthoritativeEvidenceLifecycle(params: {
         satisfied: isPrepared,
         active: currentState === 'PREPARED',
         evidenceSummary: isPrepared
-          ? 'Authored source package & canonical Windmill manifests prepared locally.'
+          ? 'Authored source package & canonical workflow manifests prepared locally.'
           : 'Awaiting authored source package preparation.',
       },
       {
@@ -1399,16 +1500,16 @@ export function evaluateAuthoritativeEvidenceLifecycle(params: {
         satisfied: isRegistered,
         active: currentState === 'REGISTERED',
         evidenceSummary: isRegistered
-          ? `Authenticated workspace "${params.health?.workspace}" with ${params.health?.registeredFlows?.length ?? 0} registered flow(s).`
-          : 'Windmill flows/runnables not yet verified as registered in live workspace.',
+          ? `Authenticated workspace "${params.health?.workspace}" with ${params.health?.registeredFlows?.length ?? 0} registered workflow(s).`
+          : 'Execution workflows are not registered in read-only SurfSense Local mode.',
       },
       {
         state: 'RUNNING',
         satisfied: isRunning,
         active: currentState === 'RUNNING',
         evidenceSummary: isRunning
-          ? `Genuine Windmill job executing (${realJobs.find((j) => j.state === 'RUNNING' || j.state === 'QUEUED')?.jobId}).`
-          : 'No active live Windmill job running.',
+          ? `Live SurfSense job run executing (${realJobs.find((j) => j.state === 'RUNNING' || j.state === 'QUEUED')?.jobId}).`
+          : 'No active live SurfSense job run executing.',
       },
       {
         state: 'BUILT',
@@ -1453,11 +1554,11 @@ export interface CalculatorIntakeHandoffResult {
   operatorConfirmed: boolean;
   packageValidation: SourcePackageRuntimeHandoffValidationResult;
   handoffPreview?: CalculatorRuntimeHandoffPreview;
-  healthStatus: WindmillHealthStatus;
+  healthStatus: SurfSenseHealthStatus;
   intakeStageResult: {
     commandId: 'prism_intake_validate';
-    flowPath: 'f/uor_foundry/prism_intake_validate';
-    runnable: 'backend/intake_validate.ts';
+    flowPath: 'uor_foundry/prism_intake_validate';
+    runnable: 'local/intake_validate';
     validatedArgv: string[];
     valid: boolean;
     sideEffectsExecuted: false;
@@ -1467,23 +1568,18 @@ export interface CalculatorIntakeHandoffResult {
   evidenceLifecycle: AuthoritativeEvidenceStateSummary;
 }
 
-/**
- * Phase B.4: Executes the real Calculator (`proj-prism-calc` / `examples/Calculator`)
- * intake and read-only validation flow using `uor.foundry.source-package.v1` and the
- * canonical Windmill workflow structure without fabricating compiler output or release acceptance.
- */
 export async function executeCalculatorIntakeHandoffFlow(params: {
   project: ProjectRecord;
   rawOrManifest: string | FoundrySourcePackageManifest;
   operatorConfirmed: boolean;
-  windmillService: WindmillExecutionService;
+  runtimeService: SurfSenseExecutionService;
   artifacts: ArtifactProvenanceRecord[];
   verifications: VerificationSuiteRecord[];
   approvals: ApprovalDecisionRecord[];
-  activeJobRecords?: WindmillJobRecord[];
+  activeJobRecords?: SurfSenseJobRecord[];
   trustContext?: AuthorityTrustContext;
 }): Promise<CalculatorIntakeHandoffResult> {
-  const healthStatus = await params.windmillService.checkRuntimeHealth();
+  const healthStatus = await params.runtimeService.checkRuntimeHealth();
   const intakeEntry = CANONICAL_COMMAND_BY_ID.prism_intake_validate;
   const relPath =
     params.project.id === 'proj-prism-calc' ? 'examples/Calculator' : `projects/${params.project.id}`;
@@ -1492,7 +1588,7 @@ export async function executeCalculatorIntakeHandoffFlow(params: {
   const packageValidation = await validateSourcePackageForRuntimeHandoff({
     rawOrManifest: params.rawOrManifest,
     expectedProject: params.project,
-    expectedWorkspace: ALLOWED_WINDMILL_WORKSPACE,
+    expectedWorkspace: ALLOWED_LOCAL_WORKSPACE,
   });
 
   const evidenceLifecycle = evaluateAuthoritativeEvidenceLifecycle({
@@ -1514,8 +1610,8 @@ export async function executeCalculatorIntakeHandoffFlow(params: {
       healthStatus,
       intakeStageResult: {
         commandId: 'prism_intake_validate',
-        flowPath: 'f/uor_foundry/prism_intake_validate',
-        runnable: 'backend/intake_validate.ts',
+        flowPath: 'uor_foundry/prism_intake_validate',
+        runnable: 'local/intake_validate',
         validatedArgv,
         valid: false,
         sideEffectsExecuted: false,
@@ -1534,8 +1630,8 @@ export async function executeCalculatorIntakeHandoffFlow(params: {
       healthStatus,
       intakeStageResult: {
         commandId: 'prism_intake_validate',
-        flowPath: 'f/uor_foundry/prism_intake_validate',
-        runnable: 'backend/intake_validate.ts',
+        flowPath: 'uor_foundry/prism_intake_validate',
+        runnable: 'local/intake_validate',
         validatedArgv,
         valid: false,
         sideEffectsExecuted: false,
@@ -1552,14 +1648,13 @@ export async function executeCalculatorIntakeHandoffFlow(params: {
     projectRelativePath: relPath,
   });
 
-  // Attempt read-only intake submission through the Windmill service boundary
   const idempotencyKey = `calc-intake:${params.project.id}:${packageValidation.manifest.packageDigestSha256.slice(0, 16)}`;
-  const dispatchAttempt = await params.windmillService.submitAuthorizedWorkflow({
+  const dispatchAttempt = await params.runtimeService.submitAuthorizedWorkflow({
     requestId: `req-intake-${params.project.id}`,
     idempotencyKey,
     projectId: params.project.id,
     workflowId: params.project.workflowId,
-    flowPath: 'f/uor_foundry/prism_intake_validate',
+    flowPath: 'uor_foundry/prism_intake_validate',
     flowVersion: params.project.sourceRevision,
     sourceRevision: params.project.sourceRevision,
     operatorApproved: true,
@@ -1568,8 +1663,8 @@ export async function executeCalculatorIntakeHandoffFlow(params: {
 
   const jobId = dispatchAttempt.ok ? dispatchAttempt.job.jobId : null;
   const diagnostic = dispatchAttempt.ok
-    ? `Calculator source package (${packageValidation.verifiedFileCount} files, sha256:${packageValidation.manifest.packageDigestSha256.slice(0, 12)}...) validated and submitted to registered flow f/uor_foundry/prism_intake_validate (jobId: ${dispatchAttempt.job.jobId}). Release remains ${evidenceLifecycle.releaseEligible ? 'ELIGIBLE' : 'BLOCKED'}.`
-    : `Calculator source package (${packageValidation.verifiedFileCount} files, sha256:${packageValidation.manifest.packageDigestSha256.slice(0, 12)}...) passed read-only schema, hash, path, review, and toolchain validation. Live Windmill dispatch status: [${dispatchAttempt.diagnostic.code}] ${dispatchAttempt.diagnostic.message}`;
+    ? `Calculator source package (${packageValidation.verifiedFileCount} files, sha256:${packageValidation.manifest.packageDigestSha256.slice(0, 12)}...) validated and submitted (jobId: ${dispatchAttempt.job.jobId}). Release remains ${evidenceLifecycle.releaseEligible ? 'ELIGIBLE' : 'BLOCKED'}.`
+    : `Calculator source package (${packageValidation.verifiedFileCount} files, sha256:${packageValidation.manifest.packageDigestSha256.slice(0, 12)}...) passed read-only schema, hash, path, review, and toolchain validation. Dispatch status: [${dispatchAttempt.diagnostic.code}] ${dispatchAttempt.diagnostic.message}`;
 
   return {
     ok: true,
@@ -1579,8 +1674,8 @@ export async function executeCalculatorIntakeHandoffFlow(params: {
     healthStatus,
     intakeStageResult: {
       commandId: 'prism_intake_validate',
-      flowPath: 'f/uor_foundry/prism_intake_validate',
-      runnable: 'backend/intake_validate.ts',
+      flowPath: 'uor_foundry/prism_intake_validate',
+      runnable: 'local/intake_validate',
       validatedArgv,
       valid: true,
       sideEffectsExecuted: false,
@@ -1594,12 +1689,11 @@ export async function executeCalculatorIntakeHandoffFlow(params: {
 export type RecentJobRegistryState = 'RUNNING' | 'BUILT' | 'VERIFIED' | 'BLOCKED';
 
 /**
- * Classifies a retrieved Windmill job record into its authoritative evidence stage
- * ('RUNNING', 'BUILT', 'VERIFIED', or 'BLOCKED') for the Advanced Console Recent Job Registry.
- * Synthetic fixtures or non-completed jobs never qualify as 'BUILT' or 'VERIFIED'.
+ * Classifies a retrieved SurfSense job-run record into its authoritative evidence stage.
+ * Synthetic fixtures, document ingest runs, or non-completed runs never qualify as 'BUILT' or 'VERIFIED'.
  */
-export function classifyWindmillJobEvidenceStage(
-  job: WindmillJobRecord
+export function classifySurfSenseJobEvidenceStage(
+  job: SurfSenseJobRecord
 ): RecentJobRegistryState {
   if (job.state === 'RUNNING' || job.state === 'QUEUED') {
     return 'RUNNING';
@@ -1624,7 +1718,7 @@ export function classifyWindmillJobEvidenceStage(
   return 'BLOCKED';
 }
 
-export interface WindmillConnectivityEvaluation {
+export interface SurfSenseConnectivityEvaluation {
   isReadOnlyConnected: boolean;
   primaryBadge: 'LOCAL READ-ONLY CONNECTED' | 'NOT CONNECTED';
   availabilityBadge: 'LOCAL READ-ONLY CONNECTED' | 'NOT CONNECTED' | 'UNAVAILABLE';
@@ -1635,9 +1729,9 @@ export interface WindmillConnectivityEvaluation {
     | 'PERMISSION_DENIED_OR_UNAUTHENTICATED'
     | 'UNAUTHORIZED_WORKSPACE';
   readOnlyConnectivityStatus: 'LOCAL READ-ONLY CONNECTED' | 'NOT CONNECTED';
-  workflowDispatchStatus: 'DISABLED';
+  documentIngestStatus: 'DISABLED';
+  ragSynthesisStatus: 'DISABLED';
   compilerExecutionStatus: 'DISABLED';
-  lmStudioStatus: 'NOT CONNECTED';
   releaseAuthorityStatus: 'RELEASE BLOCKED';
   workspace: string;
   endpoint: string;
@@ -1645,21 +1739,19 @@ export interface WindmillConnectivityEvaluation {
 }
 
 /**
- * Evaluates Windmill connectivity strictly from the authenticated local read-only health check.
+ * Evaluates SurfSense connectivity strictly from the authenticated local read-only health check.
  * Shows `LOCAL READ-ONLY CONNECTED` ONLY when `reachable`, `authenticated`, `permissionsValidated`,
- * and `workspace === 'uor-offline-foundry'` are all confirmed. Otherwise fails closed to
- * `NOT CONNECTED` / `UNAVAILABLE`. Keeps separate statuses for read-only connectivity,
- * workflow dispatch, compiler execution, LM Studio, and release authority.
+ * and `workspace === 'uor-offline-foundry'` are all confirmed. Otherwise fails closed.
  */
-export function evaluateWindmillReadOnlyConnectivity(
-  health?: WindmillHealthStatus | null
-): WindmillConnectivityEvaluation {
+export function evaluateSurfSenseReadOnlyConnectivity(
+  health?: SurfSenseHealthStatus | null
+): SurfSenseConnectivityEvaluation {
   const isReadOnlyConnected = Boolean(
     health &&
       health.reachable === true &&
       health.authenticated === true &&
       health.permissionsValidated === true &&
-      health.workspace === ALLOWED_WINDMILL_WORKSPACE
+      health.workspace === ALLOWED_LOCAL_WORKSPACE
   );
 
   if (isReadOnlyConnected && health) {
@@ -1669,26 +1761,26 @@ export function evaluateWindmillReadOnlyConnectivity(
       availabilityBadge: 'LOCAL READ-ONLY CONNECTED',
       failureKind: 'NONE',
       readOnlyConnectivityStatus: 'LOCAL READ-ONLY CONNECTED',
-      workflowDispatchStatus: 'DISABLED',
+      documentIngestStatus: 'DISABLED',
+      ragSynthesisStatus: 'DISABLED',
       compilerExecutionStatus: 'DISABLED',
-      lmStudioStatus: 'NOT CONNECTED',
       releaseAuthorityStatus: 'RELEASE BLOCKED',
       workspace: health.workspace,
       endpoint: health.endpoint,
       diagnosticMessage:
         health.diagnosticMessage ||
-        `Authenticated local read-only connection verified for workspace "${ALLOWED_WINDMILL_WORKSPACE}". Workflow dispatch, compiler execution, LM Studio, and release authority remain disabled.`,
+        `Authenticated local read-only SurfSense connection verified for workspace "${ALLOWED_LOCAL_WORKSPACE}". Document ingest, RAG synthesis, compiler execution, and release authority remain disabled.`,
     };
   }
 
-  let failureKind: WindmillConnectivityEvaluation['failureKind'] = 'UNPROBED';
-  let availabilityBadge: WindmillConnectivityEvaluation['availabilityBadge'] = 'NOT CONNECTED';
+  let failureKind: SurfSenseConnectivityEvaluation['failureKind'] = 'UNPROBED';
+  let availabilityBadge: SurfSenseConnectivityEvaluation['availabilityBadge'] = 'NOT CONNECTED';
 
   if (health) {
     availabilityBadge = 'UNAVAILABLE';
     if (!health.reachable) {
       failureKind = 'UNREACHABLE';
-    } else if (health.workspace !== ALLOWED_WINDMILL_WORKSPACE) {
+    } else if (health.workspace !== ALLOWED_LOCAL_WORKSPACE) {
       failureKind = 'UNAUTHORIZED_WORKSPACE';
     } else {
       failureKind = 'PERMISSION_DENIED_OR_UNAUTHENTICATED';
@@ -1701,15 +1793,14 @@ export function evaluateWindmillReadOnlyConnectivity(
     availabilityBadge,
     failureKind,
     readOnlyConnectivityStatus: 'NOT CONNECTED',
-    workflowDispatchStatus: 'DISABLED',
+    documentIngestStatus: 'DISABLED',
+    ragSynthesisStatus: 'DISABLED',
     compilerExecutionStatus: 'DISABLED',
-    lmStudioStatus: 'NOT CONNECTED',
     releaseAuthorityStatus: 'RELEASE BLOCKED',
-    workspace: health?.workspace || ALLOWED_WINDMILL_WORKSPACE,
-    endpoint: health?.endpoint || WINDMILL_TARGET_CONFIG.baseUrl,
+    workspace: health?.workspace || ALLOWED_LOCAL_WORKSPACE,
+    endpoint: health?.endpoint || SURFSENSE_TARGET_CONFIG.baseUrl,
     diagnosticMessage:
       health?.diagnosticMessage ||
-      `Windmill local read-only connectivity is NOT CONNECTED / UNAVAILABLE. Requires reachable endpoint (${WINDMILL_TARGET_CONFIG.baseUrl}), authenticated token, validated permissions, and workspace "${ALLOWED_WINDMILL_WORKSPACE}".`,
+      `SurfSense local read-only connectivity is NOT CONNECTED / UNAVAILABLE. Requires reachable endpoint (${SURFSENSE_TARGET_CONFIG.baseUrl}), validated permissions, and workspace "${ALLOWED_LOCAL_WORKSPACE}".`,
   };
 }
-

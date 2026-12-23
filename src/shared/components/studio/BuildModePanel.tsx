@@ -14,12 +14,12 @@ import {
   CANONICAL_COMMAND_BY_ID,
   CANONICAL_WORKFLOW_STAGES,
   CanonicalCommandId,
-  FIXED_WINDMILL_COMMAND_REGISTRY,
-} from '../../adapters/windmillCommandRegistry';
+  FIXED_COMMAND_REGISTRY,
+} from '../../adapters/surfsenseCommandRegistry';
 import {
   AuthoritativeEvidenceStateSummary,
   evaluateAuthoritativeEvidenceLifecycle,
-} from '../../adapters/windmillExecutionService';
+} from '../../adapters/surfsenseExecutionService';
 import { INITIAL_APPROVALS, INITIAL_VERIFICATION_SUITES, WORKFLOW_CATALOG } from '../../data/seedFoundryData';
 import { evaluateProjectOfflineClosure } from '../../services/holoArchiveValidator';
 import {
@@ -31,7 +31,7 @@ import {
   ProjectAuthoringWorkspace,
   ProjectRecord,
   SourcePackageDestination,
-  WindmillJobRecord,
+  SurfSenseJobRecord,
   WorkflowRun,
   WorkflowStageId,
 } from '../../types/foundry';
@@ -46,7 +46,7 @@ interface BuildModePanelProps {
   projects: ProjectRecord[];
   integrationMode: IntegrationMode;
   runs: WorkflowRun[];
-  jobRecords: WindmillJobRecord[];
+  jobRecords: SurfSenseJobRecord[];
   artifacts: ArtifactProvenanceRecord[];
   operations: DurableOperation[];
   activeSubTab?: BuildSubTab;
@@ -141,14 +141,14 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
         mode: 'LOCAL',
         deploymentOption: 'VITE_AUTHENTICATED_LOCAL_PROXY',
         workspace: 'uor-offline-foundry',
-        endpoint: '/api/windmill/health -> http://127.0.0.1:8080',
+        endpoint: '/api/surfsense/health -> http://127.0.0.1:8000',
         reachable: false,
         authenticated: false,
         permissionsValidated: false,
         checkedAt: '',
-        registeredRunnables: [],
+        registeredCapabilities: [],
         registeredFlows: [],
-        wmillContractStatus: 'WMILL_TS_NOT_GENERATED',
+        contractStatus: 'LOCAL_CONTRACT_ONLY',
         readOnlyHealthVerified: false,
         dispatchEnabled: false,
         diagnosticMessage: 'LOCAL mode disconnected',
@@ -192,7 +192,7 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
     const accepted = onStageWorkflowIntent(project, key, activeRun);
     if (accepted) {
       setDispatchNotice(
-        `Staged local workflow intent (${key}). Auto-replay is disabled; live Windmill submission requires validated LOCAL mode.`
+        `Staged local workflow intent (${key}). Auto-replay is disabled; live execution remains disabled in read-only SurfSense mode.`
       );
     } else {
       setDispatchNotice(
@@ -238,7 +238,7 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Windmill Execution ({projectJobs.length})
+            SurfSense Jobs ({projectJobs.length})
           </button>
           <button
             type="button"
@@ -347,11 +347,11 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
               <button
                 type="button"
                 disabled
-                title="Live Windmill at http://127.0.0.1:8080 is NOT CONNECTED and flow registration is unvalidated."
+                title="Live SurfSense Local at http://127.0.0.1:8000 is read-only and NOT CONNECTED."
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-xs text-slate-500 bg-slate-900 border border-slate-800 rounded-md cursor-not-allowed whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Submit to Windmill (LOCAL Locked)</span>
+                <span>Execute Stage (Read-Only Locked)</span>
               </button>
             </div>
           </div>
@@ -466,12 +466,12 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
                     <div className="p-3 bg-[#111827] border border-slate-800 rounded space-y-1.5">
                       <div className="text-[11px] font-medium text-slate-400">
-                        Canonical Windmill Contract &amp; Validated CLI Arguments
+                        Canonical Contract &amp; Validated CLI Arguments
                       </div>
                       <div className="font-mono text-[11px] text-slate-200 break-all">
                         Flow/Runnable:{' '}
                         {registryEntry
-                          ? `${registryEntry.windmillFlowPath} -> ${registryEntry.windmillRunnable}`
+                          ? `${registryEntry.flowPath} -> ${registryEntry.runnablePath}`
                           : canonicalSpec?.runnable ?? selectedStage.executedBy}
                       </div>
                       <div className="p-2 bg-[#090D14] border border-slate-800 rounded font-mono text-[11px] text-emerald-300 overflow-x-auto">
@@ -550,13 +550,13 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
                 </div>
               )}
 
-              {/* Offline Lockfile Closure + Fixed Windmill Command Registry */}
+              {/* Offline Lockfile Closure + Fixed Command Registry */}
               {(() => {
                 const lockReport = evaluateProjectOfflineClosure(
                   project.inputMode ?? 'NATIVE_PRISM',
                   project.lockfilesDeclared ?? []
                 );
-                const registryCount = FIXED_WINDMILL_COMMAND_REGISTRY.length;
+                const registryCount = FIXED_COMMAND_REGISTRY.length;
                 return (
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 text-xs">
                     <div className="p-3.5 bg-[#0B0F17] border border-slate-800 rounded-md space-y-2">
@@ -588,7 +588,7 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
                     <div className="p-3.5 bg-[#0B0F17] border border-slate-800 rounded-md space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-medium text-slate-200">
-                          Fixed Windmill Command Registry &amp; `.holo` v4 Parser
+                          Fixed Local Command Registry &amp; `.holo` v4 Parser
                         </span>
                         <span className="text-[11px] font-mono text-slate-400">
                           {registryCount} subcommands · {projectArtifacts[0]?.archiveValidationStatus ?? 'UNINSPECTED'}
@@ -605,7 +605,7 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
               <div className="p-3.5 bg-[#0B0F17] border border-amber-500/30 rounded-md flex items-start gap-2.5 text-xs text-slate-300">
                 <Lock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                  Proposed Windmill flow: <span className="font-mono text-slate-200">{activeRun.windmillTargetPath}</span> (UNREGISTERED PROPOSAL · NOT CONNECTED). Simulated stages never execute real Windmill jobs or establish verification evidence.
+                  Proposed target path: <span className="font-mono text-slate-200">{activeRun.targetPath}</span> (UNREGISTERED PROPOSAL · READ-ONLY). Simulated stages never execute real jobs or establish verification evidence.
                 </span>
               </div>
             </>
@@ -633,13 +633,13 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-display font-semibold text-sm text-slate-100">
-                  Windmill Execution Records
+                  SurfSense Job Records
                 </h2>
                 <StatusTag value="NOT CONNECTED" />
                 <StatusTag value={integrationMode} />
               </div>
               <p className="text-xs text-slate-400 mt-1">
-                Live Windmill workspace <span className="font-mono">uor-offline-foundry</span> is disconnected. Below records are strictly synthetic <span className="font-mono">DEMO</span> fixtures separated from genuine Mac Studio jobs.
+                Live SurfSense Local workspace <span className="font-mono">uor-offline-foundry</span> is disconnected. Below records are strictly synthetic <span className="font-mono">DEMO</span> fixtures separated from genuine Mac Studio jobs.
               </p>
             </div>
             <button
@@ -647,17 +647,17 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
               onClick={() => onOpenAdvancedSection('connections')}
               className="text-xs text-blue-400 hover:text-blue-300 whitespace-nowrap"
             >
-              Inspect Windmill Adapter &rarr;
+              Inspect SurfSense Adapter &rarr;
             </button>
           </div>
 
           {projectJobs.length === 0 ? (
             <div className="p-6 bg-[#0B0F17] border border-slate-800 rounded text-xs text-slate-400 text-center space-y-1.5">
               <p className="text-slate-200 font-medium">
-                No Windmill execution records for {project.name}
+                No SurfSense job records for {project.name}
               </p>
               <p>
-                Genuine Windmill jobs appear only after Option A (authenticated local proxy) or Option B (`wmill.ts`) runtime authentication is validated.
+                Genuine SurfSense job records appear only after authenticated local proxy connectivity to <span className="font-mono">http://127.0.0.1:8000</span> is validated.
               </p>
             </div>
           ) : (
@@ -688,7 +688,7 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
                         title={
                           job.retryAvailable
                             ? 'Retry job'
-                            : 'Retry disabled: DEMO fixture / Windmill NOT CONNECTED'
+                            : 'Retry disabled: DEMO fixture / SurfSense NOT CONNECTED'
                         }
                         className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-mono border border-slate-800 bg-slate-900 text-slate-500 rounded cursor-not-allowed"
                       >
@@ -753,13 +753,13 @@ export const BuildModePanel: React.FC<BuildModePanelProps> = ({
                       <>
                         <ShieldAlert className="w-3.5 h-3.5 text-indigo-300 shrink-0" aria-hidden="true" />
                         <span>
-                          Synthetic fixture record (<span className="font-mono">isSyntheticFixture: true</span>). Supported Windmill states: QUEUED, RUNNING, COMPLETED, FAILED, CANCELLED, INTERRUPTED.
+                          Synthetic fixture record (<span className="font-mono">isSyntheticFixture: true</span>). Supported job states: QUEUED, RUNNING, COMPLETED, FAILED, CANCELLED, INTERRUPTED.
                         </span>
                       </>
                     ) : (
                       <>
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" aria-hidden="true" />
-                        <span>Genuine Windmill job record.</span>
+                        <span>Genuine SurfSense job record.</span>
                       </>
                     )}
                   </div>

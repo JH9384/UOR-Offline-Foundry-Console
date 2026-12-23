@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { SurfSenseLocalRagChatProvider } from '../src/shared/adapters/chatProviderAdapter.ts';
 import {
-  DemoWindmillExecutionService,
-  FailClosedLocalWindmillService,
-} from '../src/shared/adapters/windmillExecutionService.ts';
+  DemoSurfSenseExecutionService,
+  FailClosedLocalSurfSenseService,
+} from '../src/shared/adapters/surfsenseExecutionService.ts';
+import { evaluateLocalIntakeValidation } from '../src/shared/adapters/surfsenseLocalReadOnlyAdapter.ts';
 import { durableLocalStore } from '../src/shared/services/durableLocalStore.ts';
 import { foundrySyncService } from '../src/shared/services/syncService.ts';
 import {
@@ -18,10 +20,6 @@ import {
   VerificationSuiteAuthority,
   VerificationSuiteRecord,
 } from '../src/shared/types/foundry.ts';
-import { main as jobStatusMain } from '../uor_foundry.raw_app/backend/job_status.ts';
-import { main as aiAdvisoryMain } from '../uor_foundry.raw_app/backend/local_ai_advisory.ts';
-import { main as intakeValidateMain } from '../uor_foundry.raw_app/backend/intake_validate.ts';
-import { main as workflowDispatchMain } from '../uor_foundry.raw_app/backend/workflow_dispatch.ts';
 
 const VALID_DIGEST =
   '31795eac06fbf1d64c77ffe66b5492964c069e1f2fea41efbf6a17054cf369d7';
@@ -429,8 +427,8 @@ test('3. Sanitized Allowlisted Air-Gapped Export', () => {
   }
 });
 
-test('4. DEMO Isolation, Durable Store, and Fail-Closed Windmill Runnables', async () => {
-  const demoSvc = new DemoWindmillExecutionService({
+test('4. DEMO Isolation, Durable Store, and Fail-Closed SurfSense Adapters', async () => {
+  const demoSvc = new DemoSurfSenseExecutionService({
     fixtures: [],
     verifications: [],
     artifacts: [],
@@ -440,7 +438,7 @@ test('4. DEMO Isolation, Durable Store, and Fail-Closed Windmill Runnables', asy
     idempotencyKey: 'idem-1',
     projectId: 'p1',
     workflowId: 'wf1',
-    flowPath: 'f/uor_foundry/unregistered',
+    flowPath: 'uor_foundry/unregistered',
     flowVersion: '0.4.0',
     sourceRevision: SOURCE_REV,
     operatorApproved: true,
@@ -448,7 +446,7 @@ test('4. DEMO Isolation, Durable Store, and Fail-Closed Windmill Runnables', asy
   });
   assert.equal(demoSubmit.ok, false);
 
-  const localSvc = new FailClosedLocalWindmillService('WINDMILL_NATIVE_WMILL_TS');
+  const localSvc = new FailClosedLocalSurfSenseService('VITE_AUTHENTICATED_LOCAL_PROXY');
   const localHealth = await localSvc.checkRuntimeHealth();
   assert.equal(localHealth.reachable, false);
   assert.equal(localHealth.authenticated, false);
@@ -463,24 +461,29 @@ test('4. DEMO Isolation, Durable Store, and Fail-Closed Windmill Runnables', asy
   assert.equal(op.autoReplayPermitted, false);
   assert.equal(op.syncState, 'LOCAL_ONLY');
 
-  // Verify backend runnables fail closed safely
-  const aiRes = await aiAdvisoryMain({ projectId: 'p1', prompt: 'Inspect' });
-  assert.equal(aiRes.ok, false);
-  assert.equal(aiRes.privileges.releaseAuthorization, false);
+  // Verify local RAG provider fails closed in read-only mode
+  const ragProvider = new SurfSenseLocalRagChatProvider('DEMO');
+  assert.equal(ragProvider.isLiveModelConnected, false);
+  await assert.rejects(() => ragProvider.generateReply(), /disabled in read-only mode/i);
 
-  const wfRes = await workflowDispatchMain({
+  // Verify local workflow dispatch and job lookup fail closed
+  const dispatchRes = await localSvc.submitAuthorizedWorkflow({
+    requestId: 'r-local-1',
+    idempotencyKey: 'idem-local-1',
     projectId: 'p1',
-    flowPath: 'f/uor_foundry/test',
+    workflowId: 'wf1',
+    flowPath: 'uor_foundry/test',
+    flowVersion: '0.4.0',
     sourceRevision: SOURCE_REV,
-    idempotencyKey: 'idem-1',
     operatorApproved: true,
+    requestedAt: '2026-11-15T00:00:00Z',
   });
-  assert.equal(wfRes.dispatched, false);
+  assert.equal(dispatchRes.ok, false);
 
-  const jobRes = await jobStatusMain({ jobId: 'job-123' });
-  assert.equal(jobRes.found, false);
+  const jobRes = await localSvc.getJobStatusAndResult('job-123');
+  assert.equal(jobRes.ok, false);
 
-  const intakeValid = await intakeValidateMain({
+  const intakeValid = evaluateLocalIntakeValidation({
     projectName: 'PrismPM Sample',
     productFamily: 'application',
     componentId: 'prismpm-calculator',

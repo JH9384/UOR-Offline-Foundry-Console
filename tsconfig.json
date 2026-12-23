@@ -37,7 +37,6 @@
   ],
   "exclude": [
     "dist",
-    "node_modules",
-    "uor_foundry.raw_app"
+    "node_modules"
   ]
 }

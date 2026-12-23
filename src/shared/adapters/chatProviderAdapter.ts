@@ -138,7 +138,7 @@ export class MockPreviewChatProvider implements ChatProviderAdapter {
 
     // Guardrail 2: Simulate error testing if operator types "simulate error"
     if (lower === 'simulate error') {
-      throw new Error('Simulated provider error: Windmill LM Studio runnable bridge is not reachable.');
+      throw new Error('Simulated provider error: SurfSense local RAG bridge is not reachable.');
     }
 
     // Proposal path: UI / preview change (requires explicit operator approval)
@@ -230,15 +230,15 @@ export class MockPreviewChatProvider implements ChatProviderAdapter {
       };
     }
 
-    // Build / workflow guidance (never creates fake queued Windmill jobs)
-    if (/\b(build|run|workflow|execute|queue|windmill|compile)\b/.test(lower)) {
+    // Build / workflow guidance (never creates fake queued SurfSense jobs)
+    if (/\b(build|run|workflow|execute|queue|surfsense|compile)\b/.test(lower)) {
       return {
         providerKind: this.providerKind,
         assistantMessage: {
           id: `msg-a-${Date.now()}`,
           role: 'assistant',
           providerKind: this.providerKind,
-          content: `[${this.label}] Live Windmill (http://127.0.0.1:8080, workspace uor-offline-foundry) is NOT CONNECTED, and flow "${request.project.workflowId}" is not validated as registered on a live server. Switch to Build mode to inspect the simulated workflow fixture or view the Windmill execution contract.`,
+          content: `[${this.label}] Live SurfSense Local (http://127.0.0.1:8000, workspace uor-offline-foundry) is NOT CONNECTED, and flow "${request.project.workflowId}" is not validated for execution on a live server. Switch to Build mode to inspect the simulated workflow fixture or view the read-only SurfSense integration boundary.`,
           timestamp: now,
           suggestedWorkflowAction: {
             label: 'Inspect Build & Execution',
@@ -270,21 +270,21 @@ export class MockPreviewChatProvider implements ChatProviderAdapter {
 }
 
 /**
- * Contract for future real LM Studio advisory inference routed through a
- * validated Windmill backend runnable (`uor-offline-foundry/ai_advisory`).
- * Remains fail-closed until LOCAL Windmill connectivity & auth are validated.
+ * Contract for future read-only SurfSense Local RAG synthesis routed through
+ * server-side proxy endpoints on workspace `uor-offline-foundry`.
+ * Remains fail-closed until LOCAL SurfSense connectivity & RAG policy are enabled.
  */
-export class WindmillLmStudioChatProvider implements ChatProviderAdapter {
-  readonly providerId = 'windmill-lm-studio-runnable';
-  readonly providerKind: ChatProviderKind = 'WINDMILL_LM_STUDIO_RUNNABLE';
-  readonly label = 'LOCAL · LM Studio via Windmill';
+export class SurfSenseLocalRagChatProvider implements ChatProviderAdapter {
+  readonly providerId = 'surfsense-local-rag-provider';
+  readonly providerKind: ChatProviderKind = 'SURFSENSE_LOCAL_RAG_PROVIDER';
+  readonly label = 'LOCAL · SurfSense RAG Synthesis';
   readonly isLiveModelConnected = false;
 
   constructor(private readonly integrationMode: IntegrationMode) {}
 
   async generateReply(): Promise<ChatTurnResponse> {
     throw new Error(
-      `LM Studio via Windmill backend runnable is unavailable (mode: ${this.integrationMode}, runtime NOT CONNECTED).`
+      `SurfSense Local RAG synthesis is disabled in read-only mode (mode: ${this.integrationMode}, runtime NOT CONNECTED).`
     );
   }
 }

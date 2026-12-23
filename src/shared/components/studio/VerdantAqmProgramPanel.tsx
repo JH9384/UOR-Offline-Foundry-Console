@@ -15,15 +15,15 @@ import {
 } from 'lucide-react';
 import {
   evaluateVerdantEvidenceClassTransition,
-  refuseVerdantQuantumExecutionThroughWindmill,
+  refuseVerdantQuantumExecutionThroughSurfSense,
   VERDANT_AQM_BENCHMARK_PLANS,
   VERDANT_AQM_CAPABILITY_INVENTORY,
   VERDANT_AQM_EXPERIMENT_DEFINITIONS,
   VERDANT_AQM_PHASE_ROADMAP,
   VERDANT_AQM_QUALITY_MEASURES,
   VERDANT_AQM_REPO_IDENTITY,
+  VERDANT_AQM_SURFSENSE_BOUNDARY,
   VERDANT_AQM_UTQC_LEDGER,
-  VERDANT_AQM_WINDMILL_BOUNDARY,
   VERDANT_EVIDENCE_CLASS_DEFINITIONS,
 } from '../../data/verdantAqmProgramData';
 import {
@@ -80,7 +80,7 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
   const [simulatedTargetClass, setSimulatedTargetClass] =
     useState<VerdantEvidenceClass>('FORMALLY_VERIFIED');
   const [simulatedAutoPromotion, setSimulatedAutoPromotion] = useState<boolean>(true);
-  const [windmillDispatchProbeMsg, setWindmillDispatchProbeMsg] = useState<string | null>(null);
+  const [surfsenseDispatchProbeMsg, setSurfsenseDispatchProbeMsg] = useState<string | null>(null);
 
   const flaggedCount = useMemo(
     () => VERDANT_AQM_CAPABILITY_INVENTORY.filter((c) => c.inconsistencyFlagged).length,
@@ -126,13 +126,13 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
     hasHumanQualificationSignoff: false,
   });
 
-  const handleTestWindmillQuantumRefusal = () => {
-    const refusal = refuseVerdantQuantumExecutionThroughWindmill({
+  const handleTestSurfSenseQuantumRefusal = () => {
+    const refusal = refuseVerdantQuantumExecutionThroughSurfSense({
       operation: 'BackendV2.run / SamplerV2.run',
       substrate: selectedClaim.substrate,
-      workspace: VERDANT_AQM_WINDMILL_BOUNDARY.workspace,
+      workspace: VERDANT_AQM_SURFSENSE_BOUNDARY.workspace,
     });
-    setWindmillDispatchProbeMsg(
+    setSurfsenseDispatchProbeMsg(
       `[${refusal.code}] sideEffectsExecuted: ${String(refusal.sideEffectsExecuted)} — ${refusal.message}`
     );
   };
@@ -261,11 +261,11 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
         </div>
 
         <div className="p-3.5 bg-[#0B0F17] border border-slate-800 rounded-md">
-          <div className="text-[11px] text-slate-400">Phase 1 Windmill Quantum Execution</div>
+          <div className="text-[11px] text-slate-400">Phase 1 SurfSense Quantum Execution</div>
           <div className="mt-1.5 flex items-baseline justify-between">
             <span
               className="text-sm font-mono font-semibold text-rose-300"
-              data-testid="verdant-windmill-quantum-status"
+              data-testid="verdant-surfsense-quantum-status"
             >
               DISABLED (READ-ONLY)
             </span>
@@ -580,7 +580,7 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
                   Experiment Definitions ({VERDANT_AQM_EXPERIMENT_DEFINITIONS.length})
                 </h3>
                 <span className="text-[11px] font-mono text-slate-400">
-                  Windmill Execution: FALSE
+                  SurfSense Execution: FALSE
                 </span>
               </div>
               <div className="space-y-2.5">
@@ -786,17 +786,17 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
             </div>
           </div>
 
-          {/* Read-Only API & Windmill Boundary + Upstream Dependency Pins */}
+          {/* Read-Only API & SurfSense Boundary + Upstream Dependency Pins */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <div
               className="p-4 bg-[#0B0F17] border border-slate-800 rounded-lg space-y-3 text-xs"
-              data-testid="verdant-windmill-boundary-card"
+              data-testid="verdant-surfsense-boundary-card"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Cpu className="w-4 h-4 text-sky-400" aria-hidden="true" />
                   <h3 className="font-display font-semibold text-xs text-slate-100 uppercase tracking-wider">
-                    Phase 1 API &amp; Windmill Integration Boundary (Initially Read-Only)
+                    Phase 1 API &amp; SurfSense Integration Boundary (Initially Read-Only)
                   </h3>
                 </div>
                 <span className="px-2 py-0.5 text-[10px] font-mono border border-rose-500/40 bg-rose-950/35 text-rose-300 rounded-sm">
@@ -806,11 +806,11 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
 
               <div className="grid grid-cols-2 gap-2 text-[11px] font-mono bg-[#111827] border border-slate-800 rounded p-3">
                 <div>
-                  quantumExecutionThroughWindmill:{' '}
+                  quantumExecutionThroughSurfSense:{' '}
                   <strong className="text-rose-300">
                     {String(
-                      VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities
-                        .quantumExecutionThroughWindmill
+                      VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities
+                        .quantumExecutionThroughSurfSense
                     )}
                   </strong>
                 </div>
@@ -818,7 +818,7 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
                   compilerDispatchEnabled:{' '}
                   <strong className="text-rose-300">
                     {String(
-                      VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.compilerDispatchEnabled
+                      VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.compilerDispatchEnabled
                     )}
                   </strong>
                 </div>
@@ -826,29 +826,37 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
                   workflowExecutionEnabled:{' '}
                   <strong className="text-rose-300">
                     {String(
-                      VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.workflowExecutionEnabled
+                      VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.workflowExecutionEnabled
                     )}
                   </strong>
                 </div>
                 <div>
-                  lmStudioResourceBound:{' '}
+                  documentIngestEnabled:{' '}
                   <strong className="text-rose-300">
                     {String(
-                      VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.lmStudioResourceBound
+                      VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.documentIngestEnabled
+                    )}
+                  </strong>
+                </div>
+                <div>
+                  ragSynthesisEnabled:{' '}
+                  <strong className="text-rose-300">
+                    {String(
+                      VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.ragSynthesisEnabled
                     )}
                   </strong>
                 </div>
                 <div>
                   triggersEnabled:{' '}
                   <strong className="text-rose-300">
-                    {String(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.triggersEnabled)}
+                    {String(VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.triggersEnabled)}
                   </strong>
                 </div>
                 <div>
                   releaseAuthorityDelegated:{' '}
                   <strong className="text-rose-300">
                     {String(
-                      VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.releaseAuthorityDelegated
+                      VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.releaseAuthorityDelegated
                     )}
                   </strong>
                 </div>
@@ -859,7 +867,7 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
                   Permitted Phase 1 Read-Only / Non-Executing Routes:
                 </div>
                 <ul className="space-y-1 text-[11px] font-mono text-slate-400 list-disc pl-4">
-                  {VERDANT_AQM_WINDMILL_BOUNDARY.permittedReadOnlyEndpoints.map((ep) => (
+                  {VERDANT_AQM_SURFSENSE_BOUNDARY.permittedReadOnlyEndpoints.map((ep) => (
                     <li key={ep}>{ep}</li>
                   ))}
                 </ul>
@@ -868,20 +876,20 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  data-testid="verdant-test-windmill-refusal-btn"
-                  onClick={handleTestWindmillQuantumRefusal}
+                  data-testid="verdant-test-surfsense-refusal-btn"
+                  onClick={handleTestSurfSenseQuantumRefusal}
                   className="px-3 py-1.5 text-xs font-mono bg-[#111827] hover:bg-slate-800 border border-slate-700 rounded text-slate-200 transition-colors"
                 >
-                  Verify Fail-Closed Windmill Quantum Dispatch Refusal
+                  Verify Fail-Closed SurfSense Quantum Dispatch Refusal
                 </button>
               </div>
 
-              {windmillDispatchProbeMsg && (
+              {surfsenseDispatchProbeMsg && (
                 <div
                   className="p-2.5 bg-rose-950/30 border border-rose-500/40 rounded text-[11px] font-mono text-rose-200"
-                  data-testid="verdant-windmill-refusal-banner"
+                  data-testid="verdant-surfsense-refusal-banner"
                 >
-                  {windmillDispatchProbeMsg}
+                  {surfsenseDispatchProbeMsg}
                 </div>
               )}
             </div>
@@ -934,8 +942,8 @@ export const VerdantAqmProgramPanel: React.FC<VerdantAqmProgramPanelProps> = ({
                     clean-room build commitments.
                   </li>
                   <li>
-                    Windmill credentials (<code className="font-mono">WINDMILL_TOKEN</code>) remain
-                    strictly server-side; zero quantum execution or release authority is enabled.
+                    SurfSense credentials (<code className="font-mono">SURFSENSE_API_TOKEN</code>) remain
+                    strictly server-side; zero quantum execution, ingest, RAG synthesis, or release authority is enabled.
                   </li>
                 </ul>
               </div>

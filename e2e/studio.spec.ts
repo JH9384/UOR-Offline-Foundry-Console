@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { expect, Page, test } from '@playwright/test';
+import { PINNED_REPOSITORY_MANIFEST } from '../src/shared/data/toolchainPinManifest.ts';
 
 function attachSafetyMonitors(page: Page) {
   const consoleErrors: string[] = [];
@@ -30,7 +31,7 @@ function attachSafetyMonitors(page: Page) {
     ) {
       return;
     }
-    // Google Fonts link in index.html may fire online; fail if app code calls any API/cloud/Windmill endpoint
+    // Google Fonts link in index.html may fire online; fail if app code calls any API/cloud/SurfSense endpoint
     if (!url.startsWith('https://fonts.googleapis.com') && !url.startsWith('https://fonts.gstatic.com')) {
       externalRequests.push(url);
     }
@@ -106,7 +107,7 @@ test.describe('UOR Offline Foundry Studio Workspace E2E', () => {
     });
 
     // 5a. Stop / cancel mid-generation + Retry
-    await composer.fill('Check Windmill workflow status for this project');
+    await composer.fill('Check SurfSense job status for this project');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Stop' }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Stop' }).first().click();
@@ -119,7 +120,7 @@ test.describe('UOR Offline Foundry Studio Workspace E2E', () => {
     // 5b. Simulated error state + Retry recovery
     await composer.fill('simulate error');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.getByText(/Windmill LM Studio runnable bridge is not reachable/i).first()).toBeVisible({
+    await expect(page.getByText(/SurfSense local RAG bridge is not reachable/i).first()).toBeVisible({
       timeout: 10_000,
     });
     await page.getByRole('button', { name: 'Dismiss error' }).click();
@@ -248,7 +249,13 @@ test.describe('UOR Offline Foundry Studio Workspace E2E', () => {
     await page.getByRole('button', { name: /Source Review & Compliance/i }).click();
     await expect(page.getByTestId('source-compliance-panel')).toBeVisible();
     await expect(page.getByText('UOR Source Review & Compliance Register')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'All Sources (8)' })).toBeVisible();
+    const allSourcesFilter = page.getByTestId('source-filter-all');
+    await expect(allSourcesFilter).toBeVisible();
+    await expect(allSourcesFilter).toHaveAttribute(
+      'data-source-count',
+      String(PINNED_REPOSITORY_MANIFEST.length)
+    );
+    await expect(allSourcesFilter).toHaveText(`All Sources (${PINNED_REPOSITORY_MANIFEST.length})`);
     await expect(page.getByText(/e3be477fded263029479127363f7fb6a3597e7d4/).first()).toBeVisible();
     await page.getByRole('button', { name: /Release Governance/i }).click();
     await expect(page.getByRole('button', { name: /Authorize Production Release \(Blocked\)/i })).toBeDisabled();
@@ -295,7 +302,7 @@ test.describe('UOR Offline Foundry Studio Workspace E2E', () => {
     await expect(page.getByRole('button', { name: /Browser Offline/i })).toBeVisible();
 
     const composer = page.getByRole('textbox', { name: 'Conversation prompt' });
-    await composer.fill('Check offline Windmill status');
+    await composer.fill('Check offline SurfSense status');
     await page.getByRole('button', { name: 'Send', exact: true }).click();
     await expect(page.getByText(/NOT CONNECTED/i).first()).toBeVisible({ timeout: 10_000 });
     await context.setOffline(false);

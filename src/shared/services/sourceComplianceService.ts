@@ -329,14 +329,14 @@ export class SourceComplianceService {
         applicabilityRationale: usesUorust
           ? `Applicable: project "${project.name}" models an existing Rust Cargo workspace.`
           : 'Not applicable: project does not target Cargo workspace translation.',
-        applicableVerifier: 'uorust project + cargo metadata (Mac Studio Windmill worker only)',
-        executionIdentity: 'WINDMILL_UORUST_NOT_CONNECTED',
+        applicableVerifier: 'uorust project + cargo metadata (Mac Studio local runner only)',
+        executionIdentity: 'SURFSENSE_READONLY_NO_CARGO',
         evidenceRecord: 'uorust: UE-03/UE-06 blocked until Mac Studio Cargo workspace check executes',
         evaluationResult: usesUorust ? 'BLOCKED' : 'NOT APPLICABLE',
         satisfied: false,
         statusLabel: !usesUorust ? 'NOT APPLICABLE' : 'BLOCKED',
         gapReason: usesUorust
-          ? 'Live `cargo metadata` / `uorust` Windmill runnable (`f/uor_foundry/uorust_model_workspace`) is NOT CONNECTED and UE-03/UE-06 refusals remain blocked in browser preview.'
+          ? 'Live `cargo metadata` / `uorust` execution is disabled (SurfSense Local is read-only metadata/evidence only) and UE-03/UE-06 refusals remain blocked in browser preview.'
           : undefined,
       },
       {

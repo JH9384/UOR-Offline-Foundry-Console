@@ -25,7 +25,7 @@ export interface ConnectivityPolicySummary {
   profile: ConnectivityProfile;
   integrationMode: IntegrationMode;
   browserNavigatorOnline: boolean;
-  localWindmillAvailable: boolean;
+  localSurfSenseAvailable: boolean;
   onlineSyncAvailable: boolean;
   autoPublishPermitted: false;
   autoReplayPermitted: false;
@@ -61,7 +61,7 @@ export const AIR_GAPPED_EXPORT_ALLOWLIST_SCHEMA = Object.freeze({
   allowedOperationFields: DURABLE_EXPORT_ALLOWLIST_SCHEMA.operationFields,
   strippedCategories: Object.freeze([
     'API tokens, passwords & authorization secrets',
-    'Private Windmill resource values & internal endpoint credentials',
+    'Private SurfSense tokens, workspace configs & internal endpoint credentials',
     'Chat message bodies & conversational prompts',
     'Unreviewed research & simulated AI advisory notes',
     'Restricted engineering evidence & execution logs',
@@ -216,7 +216,7 @@ export class FoundrySyncService {
   evaluateConnectivityPolicy(params: {
     profile: ConnectivityProfile;
     integrationMode: IntegrationMode;
-    localWindmillValidated: boolean;
+    localSurfSenseValidated: boolean;
     onlineAuthValidated: boolean;
   }): ConnectivityPolicySummary {
     const browserOnline = typeof navigator !== 'undefined' ? navigator.onLine : false;
@@ -224,18 +224,18 @@ export class FoundrySyncService {
     const effectiveMode: IntegrationMode =
       params.integrationMode === 'ONLINE' && params.onlineAuthValidated
         ? 'ONLINE'
-        : params.integrationMode === 'LOCAL' && params.localWindmillValidated
+        : params.integrationMode === 'LOCAL' && params.localSurfSenseValidated
           ? 'LOCAL'
           : 'DEMO';
 
     let explanation =
-      'Offline-only local cache active. Browser internet status does not enable Windmill execution or external publishing.';
+      'Offline-only local cache active. Browser internet status does not enable SurfSense access or external publishing.';
     if (params.profile === 'AIR_GAPPED_TRANSFER') {
       explanation =
         'Air-gapped transfer mode: allowlisted plaintext metadata exports require preview & confirmation; imports remain disabled.';
-    } else if (params.profile === 'LOCAL_CONNECTED' && !params.localWindmillValidated) {
+    } else if (params.profile === 'LOCAL_CONNECTED' && !params.localSurfSenseValidated) {
       explanation =
-        'Local Windmill connection requested, but endpoint auth & workspace permissions are NOT VALIDATED (fail-closed to DEMO).';
+        'Local SurfSense connection requested, but endpoint auth & workspace permissions are NOT VALIDATED (fail-closed to DEMO).';
     } else if (params.profile === 'ONLINE_AUTHORIZED' && !params.onlineAuthValidated) {
       explanation =
         'Online external sync is NOT AUTHORIZED in AI Studio preview. No GitHub pushes or cloud writes are permitted.';
@@ -245,7 +245,7 @@ export class FoundrySyncService {
       profile: params.profile,
       integrationMode: effectiveMode,
       browserNavigatorOnline: browserOnline,
-      localWindmillAvailable: params.localWindmillValidated,
+      localSurfSenseAvailable: params.localSurfSenseValidated,
       onlineSyncAvailable: params.onlineAuthValidated,
       autoPublishPermitted: false,
       autoReplayPermitted: false,

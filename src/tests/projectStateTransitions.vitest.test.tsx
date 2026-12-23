@@ -11,10 +11,10 @@ import { WorkspaceTopBar } from '../shared/components/studio/WorkspaceTopBar';
 import { ConnectionsView } from '../shared/components/views/ConnectionsView';
 import { OverviewView } from '../shared/components/views/OverviewView';
 import {
-  classifyWindmillJobEvidenceStage,
-  evaluateWindmillReadOnlyConnectivity,
-  FailClosedLocalWindmillService,
-} from '../shared/adapters/windmillExecutionService';
+  classifySurfSenseJobEvidenceStage,
+  evaluateSurfSenseReadOnlyConnectivity,
+  FailClosedLocalSurfSenseService,
+} from '../shared/adapters/surfsenseExecutionService';
 import {
   INITIAL_ACTIVITY,
   INITIAL_APPROVALS,
@@ -174,9 +174,9 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
     expect(screen.getAllByText(/760eaac29687628c7c66e8d492e126afa194656e/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/cbbf97b5b8199f5701c621cd3ba0b26187417ffa/).length).toBeGreaterThan(0);
 
-    // Fail-closed UORust Windmill contract card rendered
-    expect(screen.getByTestId('uorust-windmill-contract')).toBeTruthy();
-    expect(screen.getAllByText(/f\/uor_foundry\/uorust_model_workspace/).length).toBeGreaterThan(0);
+    // Fail-closed UORust SurfSense contract card rendered
+    expect(screen.getByTestId('uorust-surfsense-contract')).toBeTruthy();
+    expect(screen.getAllByText(/uor_foundry\/uorust_model_workspace/).length).toBeGreaterThan(0);
 
     // Must not falsely mark sources QUALIFIED or CONNECTED
     expect(screen.queryByText('QUALIFIED')).toBeNull();
@@ -185,20 +185,20 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
   it('renders JobRegistryPanel with Recharts distribution, Running/Built/Verified classification, and interactive table filtering', async () => {
     const calcProject = INITIAL_PROJECTS[0];
-    const mockService = new FailClosedLocalWindmillService('VITE_AUTHENTICATED_LOCAL_PROXY', {
+    const mockService = new FailClosedLocalSurfSenseService('VITE_AUTHENTICATED_LOCAL_PROXY', {
       async probeHealth() {
         return {
           reachable: true,
           workspace: 'uor-offline-foundry',
           authenticated: true,
           permissionsValidated: true,
-          registeredRunnables: [
-            'backend/runtime_health.ts',
-            'backend/intake_validate.ts',
-            'backend/job_status.ts',
+          registeredCapabilities: [
+            'GET /health',
+            'GET /workspaces',
+            'GET /workspaces/{workspace_id}/documents',
           ],
-          registeredFlows: ['u/foundry/calculator_verify_flow'],
-          wmillContractStatus: 'LOCAL_PROXY_VALIDATED',
+          registeredFlows: [],
+          contractStatus: 'LOCAL_PROXY_VALIDATED',
         };
       },
       async fetchJobById() {
@@ -274,7 +274,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
     await mockService.checkRuntimeHealth();
 
-    render(<JobRegistryPanel windmillService={mockService} />);
+    render(<JobRegistryPanel surfsenseService={mockService} />);
 
     expect(screen.getByTestId('job-registry-panel')).toBeTruthy();
     expect(screen.getByTestId('job-registry-chart-container')).toBeTruthy();
@@ -398,7 +398,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
         onNavigate={vi.fn()}
         onSelectProject={vi.fn()}
         onOpenIntake={vi.fn()}
-        windmillService={mockService}
+        surfsenseService={mockService}
       />
     );
     expect(screen.getByTestId('job-registry-panel')).toBeTruthy();
@@ -406,11 +406,11 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
     expect(screen.getByTestId('job-registry-table')).toBeTruthy();
   });
 
-  it('reconciles Windmill connectivity across ConnectionsView, TopBar, Sidebar, and Runtime Boundary panel for connected, disconnected, and permission-denied states while keeping execution disabled and admin jobs unpromoted', async () => {
+  it('reconciles SurfSense connectivity across ConnectionsView, TopBar, Sidebar, and Runtime Boundary panel for connected, disconnected, and permission-denied states while keeping execution disabled and admin jobs unpromoted', async () => {
     const calcProject = INITIAL_PROJECTS[0];
 
     // 1. CONNECTED STATE: reachable, authenticated, permissionsValidated, and workspace === 'uor-offline-foundry'
-    const connectedService = new FailClosedLocalWindmillService(
+    const connectedService = new FailClosedLocalSurfSenseService(
       'VITE_AUTHENTICATED_LOCAL_PROXY',
       {
         async probeHealth() {
@@ -419,13 +419,13 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
             workspace: 'uor-offline-foundry',
             authenticated: true,
             permissionsValidated: true,
-            registeredRunnables: [
-              'backend/runtime_health.ts',
-              'backend/intake_validate.ts',
-              'backend/job_status.ts',
+            registeredCapabilities: [
+              'GET /health',
+              'GET /workspaces',
+              'GET /workspaces/{workspace_id}/documents',
             ],
             registeredFlows: [],
-            wmillContractStatus: 'LOCAL_PROXY_VALIDATED',
+            contractStatus: 'LOCAL_PROXY_VALIDATED',
             diagnosticMessage:
               'Authenticated read-only connection to uor-offline-foundry verified.',
           };
@@ -441,7 +441,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
               {
                 jobId: 'wm-admin-smoke-001',
                 projectId: calcProject.id,
-                workflowId: 'wf-windmill-readonly',
+                workflowId: 'wf-surfsense-readonly',
                 workflowName: 'u/admin/worker_smoke_test',
                 flowPath: 'u/admin/worker_smoke_test',
                 flowVersion: 'live',
@@ -461,7 +461,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
               {
                 jobId: 'wm-admin-health-002',
                 projectId: calcProject.id,
-                workflowId: 'wf-windmill-readonly',
+                workflowId: 'wf-surfsense-readonly',
                 workflowName: 'u/admin/runtime_health',
                 flowPath: 'u/admin/runtime_health',
                 flowVersion: 'live',
@@ -488,7 +488,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
     );
 
     const connectedHealth = await connectedService.checkRuntimeHealth();
-    expect(evaluateWindmillReadOnlyConnectivity(connectedHealth).isReadOnlyConnected).toBe(true);
+    expect(evaluateSurfSenseReadOnlyConnectivity(connectedHealth).isReadOnlyConnected).toBe(true);
 
     render(
       <div>
@@ -496,7 +496,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
           activeSection="connections"
           onOpenMobileMenu={vi.fn()}
           onOpenIntake={vi.fn()}
-          windmillHealth={connectedHealth}
+          surfsenseHealth={connectedHealth}
         />
         <Sidebar
           activeSection="connections"
@@ -504,7 +504,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
           mobileOpen={false}
           onCloseMobile={vi.fn()}
           blockedReleaseCount={2}
-          windmillHealth={connectedHealth}
+          surfsenseHealth={connectedHealth}
         />
         <WorkspaceTopBar
           activeProject={calcProject}
@@ -532,11 +532,11 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
           onOpenQuickSwitcher={vi.fn()}
           onOpenMobileMenu={vi.fn()}
           onOpenAdvancedSection={vi.fn()}
-          windmillHealth={connectedHealth}
+          surfsenseHealth={connectedHealth}
         />
         <ConnectionsView
           connections={INITIAL_CONNECTIONS}
-          windmillService={connectedService}
+          surfsenseService={connectedService}
         />
       </div>
     );
@@ -549,13 +549,13 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
       'LOCAL READ-ONLY CONNECTED'
     );
 
-    // Separate statuses for read-only connectivity, workflow dispatch, compiler execution, LM Studio, and release authority
+    // Separate statuses for read-only connectivity, document ingest, RAG synthesis, compiler execution, and release authority
     expect(screen.getByTestId('status-readonly-connectivity').textContent).toContain(
       'LOCAL READ-ONLY CONNECTED'
     );
-    expect(screen.getByTestId('status-workflow-dispatch').textContent).toContain('DISABLED');
+    expect(screen.getByTestId('status-document-ingest').textContent).toContain('DISABLED');
+    expect(screen.getByTestId('status-rag-synthesis').textContent).toContain('DISABLED');
     expect(screen.getByTestId('status-compiler-execution').textContent).toContain('DISABLED');
-    expect(screen.getByTestId('status-lm-studio').textContent).toContain('NOT CONNECTED');
     expect(screen.getByTestId('status-release-authority').textContent).toContain(
       'RELEASE BLOCKED'
     );
@@ -567,7 +567,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
       'LOCAL READ-ONLY CONNECTED'
     );
     expect(probeBanner.textContent).toContain(
-      'Workflow dispatch: DISABLED'
+      'Document ingest: DISABLED'
     );
 
     // Completed administrative jobs are NOT promoted to BUILT or VERIFIED
@@ -583,15 +583,15 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
       'BLOCKED'
     );
     expect(
-      classifyWindmillJobEvidenceStage({
+      classifySurfSenseJobEvidenceStage({
         jobId: 'wm-admin-intake-003',
         projectId: calcProject.id,
-        workflowId: 'wf-windmill-readonly',
+        workflowId: 'wf-surfsense-readonly',
         workflowName: 'u/admin/intake_validate',
         flowPath: 'u/admin/intake_validate',
         flowVersion: 'live',
         sourceRevision: 'uor-offline-foundry@live',
-        idempotencyKey: 'wm-live-intake-003',
+        idempotencyKey: 'ss-live-intake-003',
         state: 'COMPLETED',
         startedAt: '2026-03-29T12:02:00Z',
         completedAt: '2026-03-29T12:02:01Z',
@@ -607,20 +607,20 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
     // Consistent status semantics in Operations header (TopBar + Sidebar) and Runtime, Persistence & Sync Boundary panel
     expect(
-      screen.getByTestId('operator-console-header-windmill-status').textContent
-    ).toContain('Windmill LOCAL READ-ONLY CONNECTED · Execution DISABLED');
-    expect(screen.getAllByTestId('sidebar-windmill-status')[0].textContent).toBe(
+      screen.getByTestId('operator-console-header-surfsense-status').textContent
+    ).toContain('SurfSense LOCAL READ-ONLY CONNECTED · Writes DISABLED');
+    expect(screen.getAllByTestId('sidebar-surfsense-status')[0].textContent).toBe(
       'LOCAL READ-ONLY CONNECTED'
     );
     fireEvent.click(screen.getByTestId('runtime-boundary-toggle-btn'));
-    expect(screen.getByTestId('runtime-boundary-windmill-status').textContent).toBe(
+    expect(screen.getByTestId('runtime-boundary-surfsense-status').textContent).toBe(
       'LOCAL READ-ONLY CONNECTED'
     );
-    expect(screen.getByTestId('runtime-boundary-dispatch-status').textContent).toBe(
+    expect(screen.getByTestId('runtime-boundary-ingest-status').textContent).toBe(
       'DISABLED'
     );
-    expect(screen.getByTestId('runtime-boundary-lmstudio-status').textContent).toBe(
-      'NOT CONNECTED'
+    expect(screen.getByTestId('runtime-boundary-compiler-status').textContent).toBe(
+      'DISABLED'
     );
     expect(screen.getByTestId('runtime-boundary-release-status').textContent).toBe(
       'RELEASE BLOCKED'
@@ -629,7 +629,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
     cleanup();
 
     // 2. DISCONNECTED STATE: reachable === false fails closed to NOT CONNECTED / UNAVAILABLE
-    const disconnectedService = new FailClosedLocalWindmillService(
+    const disconnectedService = new FailClosedLocalSurfSenseService(
       'VITE_AUTHENTICATED_LOCAL_PROXY',
       {
         async probeHealth() {
@@ -638,7 +638,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
             workspace: 'uor-offline-foundry',
             authenticated: false,
             permissionsValidated: false,
-            diagnosticMessage: 'Local Windmill at http://127.0.0.1:8080 is unreachable.',
+            diagnosticMessage: 'Local SurfSense at http://127.0.0.1:8000 is unreachable.',
           };
         },
         async fetchJobById() {
@@ -654,7 +654,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
           activeSection="connections"
           onOpenMobileMenu={vi.fn()}
           onOpenIntake={vi.fn()}
-          windmillHealth={disconnectedHealth}
+          surfsenseHealth={disconnectedHealth}
         />
         <WorkspaceTopBar
           activeProject={calcProject}
@@ -682,11 +682,11 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
           onOpenQuickSwitcher={vi.fn()}
           onOpenMobileMenu={vi.fn()}
           onOpenAdvancedSection={vi.fn()}
-          windmillHealth={disconnectedHealth}
+          surfsenseHealth={disconnectedHealth}
         />
         <ConnectionsView
           connections={INITIAL_CONNECTIONS}
-          windmillService={disconnectedService}
+          surfsenseService={disconnectedService}
         />
       </div>
     );
@@ -701,10 +701,10 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
       'LOCAL READ-ONLY CONNECTED'
     );
     expect(
-      screen.getByTestId('operator-console-header-windmill-status').textContent
-    ).toContain('Simulation Sandbox · Windmill NOT CONNECTED');
+      screen.getByTestId('operator-console-header-surfsense-status').textContent
+    ).toContain('Simulation Sandbox · SurfSense NOT CONNECTED');
     fireEvent.click(screen.getByTestId('runtime-boundary-toggle-btn'));
-    expect(screen.getByTestId('runtime-boundary-windmill-status').textContent).toBe(
+    expect(screen.getByTestId('runtime-boundary-surfsense-status').textContent).toBe(
       'NOT CONNECTED'
     );
 
@@ -712,7 +712,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
     // 3. PERMISSION-DENIED STATE: reachable === true, authenticated === true, permissionsValidated === false
     // Must fail closed to NOT CONNECTED / UNAVAILABLE and never display ONLINE or LOCAL READ-ONLY CONNECTED
-    const permissionDeniedService = new FailClosedLocalWindmillService(
+    const permissionDeniedService = new FailClosedLocalSurfSenseService(
       'VITE_AUTHENTICATED_LOCAL_PROXY',
       {
         async probeHealth() {
@@ -735,7 +735,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
     render(
       <ConnectionsView
         connections={INITIAL_CONNECTIONS}
-        windmillService={permissionDeniedService}
+        surfsenseService={permissionDeniedService}
       />
     );
 
@@ -769,18 +769,18 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
   it('validates intake locally in IntakeModal with LIVE VALIDATION, REJECTED, UNAVAILABLE, and DEMO outcomes while keeping Submit & Launch Simulated Workflow separate and sideEffectsExecuted:false', async () => {
     const {
-      DemoWindmillExecutionService,
-      FailClosedLocalWindmillService: LocalService,
-    } = await import('../shared/adapters/windmillExecutionService');
-    const { main: intakeValidateMain } = await import(
-      '../../uor_foundry.raw_app/backend/intake_validate'
+      DemoSurfSenseExecutionService,
+      FailClosedLocalSurfSenseService: LocalService,
+    } = await import('../shared/adapters/surfsenseExecutionService');
+    const { evaluateLocalIntakeValidation } = await import(
+      '../shared/adapters/surfsenseLocalReadOnlyAdapter'
     );
 
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     const onClose = vi.fn();
     let capturedInputs: unknown[] = [];
 
-    // 1. LIVE VALIDATION & REJECTED with live Windmill transport
+    // 1. LIVE VALIDATION & REJECTED with live SurfSense transport
     const liveService = new LocalService('VITE_AUTHENTICATED_LOCAL_PROXY', {
       async probeHealth() {
         return {
@@ -795,7 +795,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
       },
       async validateIntake(input) {
         capturedInputs.push(input);
-        const res = await intakeValidateMain(input);
+        const res = evaluateLocalIntakeValidation(input);
         return {
           ok: true,
           outcome: res.valid ? 'LIVE VALIDATION' : 'REJECTED',
@@ -813,7 +813,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
         open={true}
         onClose={onClose}
         onSubmit={onSubmit}
-        windmillService={liveService}
+        surfsenseService={liveService}
       />
     );
 
@@ -889,7 +889,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
     cleanup();
 
-    // 2. UNAVAILABLE outcome when local Windmill proxy/worker is unreachable or lacks permission (never silently substitutes simulated validation)
+    // 2. UNAVAILABLE outcome when local SurfSense proxy is unreachable or lacks permission (never silently substitutes simulated validation)
     const unavailableService = new LocalService(
       'VITE_AUTHENTICATED_LOCAL_PROXY',
       {
@@ -915,11 +915,11 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
             workspace: 'uor-offline-foundry',
             diagnostic: {
               timestamp: '2026-03-29T12:00:00.000Z',
-              endpoint: '/api/windmill/intake/validate',
+              endpoint: '/api/surfsense/intake/validate',
               workspace: 'uor-offline-foundry',
               code: 'NOT_CONNECTED',
               message:
-                'Local Windmill proxy (/api/windmill/intake/validate) is unreachable. Live intake validation is UNAVAILABLE.',
+                'Local SurfSense proxy (/api/surfsense/intake/validate) is unreachable. Live intake validation is UNAVAILABLE.',
               browserNavigatorOnline: true,
             },
           };
@@ -932,7 +932,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
         open={true}
         onClose={onClose}
         onSubmit={onSubmit}
-        windmillService={unavailableService}
+        surfsenseService={unavailableService}
       />
     );
 
@@ -964,8 +964,8 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
 
     cleanup();
 
-    // 3. DemoWindmillExecutionService refuses to silently substitute simulated validation (returns UNAVAILABLE), and explicit DEMO outcome is distinctly badged when provided
-    const demoService = new DemoWindmillExecutionService({
+    // 3. DemoSurfSenseExecutionService refuses to silently substitute simulated validation (returns UNAVAILABLE)
+    const demoService = new DemoSurfSenseExecutionService({
       fixtures: [],
       verifications: [],
       artifacts: [],
@@ -975,7 +975,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
         open={true}
         onClose={onClose}
         onSubmit={onSubmit}
-        windmillService={demoService}
+        surfsenseService={demoService}
       />
     );
     fireEvent.click(screen.getByTestId('template-prism-product'));
@@ -996,7 +996,7 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
     ).toContain('sideEffectsExecuted: false');
   });
 
-  it('renders VerdantAqmProgramPanel with pinned SHA 14894d5a, AQ-01..AQ-23 inconsistency flags, Researcher/Program Manager views, and fail-closed non-promotion & Windmill guards', async () => {
+  it('renders VerdantAqmProgramPanel with pinned SHA 14894d5a, AQ-01..AQ-23 inconsistency flags, Researcher/Program Manager views, and fail-closed non-promotion & SurfSense guards', async () => {
     render(<VerdantAqmProgramPanel />);
 
     expect(screen.getByTestId('verdant-aqm-program-panel')).toBeTruthy();
@@ -1033,18 +1033,18 @@ describe('UOR Project Templates, State Transitions & Studio Components (Vitest +
     expect(screen.getByTestId('verdant-claim-row-AQ-03')).toBeTruthy();
     expect(screen.getByTestId('verdant-claim-row-AQ-16')).toBeTruthy();
 
-    // Switch to Program Manager view and verify roadmap, upstream pins, and Windmill refusal
+    // Switch to Program Manager view and verify roadmap, upstream pins, and SurfSense refusal
     fireEvent.click(screen.getByTestId('verdant-view-program-manager-btn'));
     expect(screen.getByTestId('verdant-program-manager-view')).toBeTruthy();
     expect(screen.getByTestId('verdant-roadmap-PHASE_1')).toBeTruthy();
-    expect(screen.getByTestId('verdant-windmill-boundary-card').textContent).toContain(
-      'quantumExecutionThroughWindmill: false'
+    expect(screen.getByTestId('verdant-surfsense-boundary-card').textContent).toContain(
+      'quantumExecutionThroughSurfSense: false'
     );
     expect(screen.getAllByText(/c68ee295b6fa/).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/ace153e37c7c/).length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByTestId('verdant-test-windmill-refusal-btn'));
-    const refusalBanner = await screen.findByTestId('verdant-windmill-refusal-banner');
+    fireEvent.click(screen.getByTestId('verdant-test-surfsense-refusal-btn'));
+    const refusalBanner = await screen.findByTestId('verdant-surfsense-refusal-banner');
     expect(refusalBanner.textContent).toContain('QUANTUM_EXECUTION_DISABLED_PHASE1');
     expect(refusalBanner.textContent).toContain('sideEffectsExecuted: false');
   });

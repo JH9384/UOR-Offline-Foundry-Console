@@ -20,23 +20,23 @@ import {
   YAxis,
 } from 'recharts';
 import {
-  classifyWindmillJobEvidenceStage,
-  FailClosedLocalWindmillService,
+  classifySurfSenseJobEvidenceStage,
+  FailClosedLocalSurfSenseService,
   RecentJobRegistryState,
-  WindmillExecutionService,
-} from '../../adapters/windmillExecutionService';
-import { createBrowserProxyWindmillTransport } from '../../adapters/windmillLocalReadOnlyAdapter';
-import { WINDMILL_TARGET_CONFIG } from '../../adapters/windmillAdapter';
-import { DEMO_WINDMILL_JOB_FIXTURES } from '../../data/seedFoundryData';
+  SurfSenseExecutionService,
+} from '../../adapters/surfsenseExecutionService';
+import { createBrowserProxySurfSenseTransport } from '../../adapters/surfsenseLocalReadOnlyAdapter';
+import { SURFSENSE_TARGET_CONFIG } from '../../adapters/surfsenseAdapter';
+import { DEMO_SURFSENSE_JOB_FIXTURES } from '../../data/seedFoundryData';
 import {
-  WindmillConnectionDiagnostic,
-  WindmillJobRecord,
+  SurfSenseConnectionDiagnostic,
+  SurfSenseJobRecord,
 } from '../../types/foundry';
 import { StatusTag } from '../StatusTag';
 
 export interface JobRegistryPanelProps {
-  windmillService?: WindmillExecutionService;
-  initialJobs?: WindmillJobRecord[];
+  surfsenseService?: SurfSenseExecutionService;
+  initialJobs?: SurfSenseJobRecord[];
   projectId?: string;
   title?: string;
   initialPageSize?: number;
@@ -47,7 +47,7 @@ export type TimestampSortOrder = 'desc' | 'asc';
 export type JobRegistrySourceIndicator = 'LIVE' | 'DEMO' | 'UNAVAILABLE';
 
 interface ClassifiedJobItem {
-  job: WindmillJobRecord;
+  job: SurfSenseJobRecord;
   evidenceStage: RecentJobRegistryState;
   statusLabel: string;
   timestampIso: string;
@@ -70,7 +70,7 @@ const STATE_BAR_COLORS: Record<RecentJobRegistryState, string> = {
   BLOCKED: '#fb7185',
 };
 
-function formatJobResultSummary(job: WindmillJobRecord): string {
+function formatJobResultSummary(job: SurfSenseJobRecord): string {
   if (job.structuredResult && Object.keys(job.structuredResult).length > 0) {
     return JSON.stringify(job.structuredResult);
   }
@@ -152,25 +152,25 @@ const JobRegistryRow: React.FC<JobRegistryRowProps> = React.memo(
 JobRegistryRow.displayName = 'JobRegistryRow';
 
 export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
-  windmillService,
+  surfsenseService,
   initialJobs,
   projectId,
   title = 'Recent Job Registry',
   initialPageSize = 50,
 }) => {
-  const isLocalServiceBound = windmillService?.mode === 'LOCAL';
+  const isLocalServiceBound = surfsenseService?.mode === 'LOCAL';
 
   const demoJobs = useMemo(
     () =>
       projectId
-        ? DEMO_WINDMILL_JOB_FIXTURES.filter((j) => j.projectId === projectId)
-        : DEMO_WINDMILL_JOB_FIXTURES,
+        ? DEMO_SURFSENSE_JOB_FIXTURES.filter((j) => j.projectId === projectId)
+        : DEMO_SURFSENSE_JOB_FIXTURES,
     [projectId]
   );
 
   const initialRecordList = useMemo(() => {
     if (initialJobs) return initialJobs;
-    // Never seed synthetic DEMO fixtures when bound to a LOCAL Windmill service
+    // Never seed synthetic DEMO fixtures when bound to a LOCAL SurfSense service
     if (isLocalServiceBound) return [];
     return demoJobs;
   }, [initialJobs, isLocalServiceBound, demoJobs]);
@@ -185,7 +185,7 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
       }
       return isLocalServiceBound ? 'UNAVAILABLE' : 'DEMO';
     });
-  const [jobs, setJobs] = useState<WindmillJobRecord[]>(initialRecordList);
+  const [jobs, setJobs] = useState<SurfSenseJobRecord[]>(initialRecordList);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
   const [sortOrder, setSortOrder] = useState<TimestampSortOrder>('desc');
   const [searchQuery, setSearchQuery] = useState('');
@@ -195,14 +195,14 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
     initialRecordList[0]?.jobId ?? null
   );
   const [diagnostic, setDiagnostic] =
-    useState<WindmillConnectionDiagnostic | null>(null);
+    useState<SurfSenseConnectionDiagnostic | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const defaultBrowserLocalService = useMemo(
     () =>
-      new FailClosedLocalWindmillService(
+      new FailClosedLocalSurfSenseService(
         'VITE_AUTHENTICATED_LOCAL_PROXY',
-        createBrowserProxyWindmillTransport()
+        createBrowserProxySurfSenseTransport()
       ),
     []
   );
@@ -221,7 +221,7 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
   }, [initialJobs, selectedJobId]);
 
   const fetchLiveJobs = useCallback(
-    async (serviceToQuery: WindmillExecutionService) => {
+    async (serviceToQuery: SurfSenseExecutionService) => {
       setIsLoading(true);
       try {
         const response =
@@ -234,11 +234,11 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
           setDiagnostic(
             response.diagnostic ?? {
               timestamp: new Date().toISOString(),
-              endpoint: WINDMILL_TARGET_CONFIG.baseUrl,
-              workspace: WINDMILL_TARGET_CONFIG.workspace,
+              endpoint: SURFSENSE_TARGET_CONFIG.baseUrl,
+              workspace: SURFSENSE_TARGET_CONFIG.workspace,
               code: 'NOT_CONNECTED',
               message:
-                'Live Windmill job retrieval is UNAVAILABLE. Synthetic DEMO fixtures are suppressed in LOCAL mode.',
+                'Live SurfSense job retrieval is UNAVAILABLE. Synthetic DEMO fixtures are suppressed in LOCAL mode.',
               browserNavigatorOnline:
                 typeof navigator !== 'undefined' ? navigator.onLine : false,
             }
@@ -262,14 +262,14 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
   );
 
   const handleRefreshJobs = useCallback(async () => {
-    if (windmillService) {
-      if (windmillService.mode === 'LOCAL') {
+    if (surfsenseService) {
+      if (surfsenseService.mode === 'LOCAL') {
         setSourceMode('LOCAL');
-        await fetchLiveJobs(windmillService);
+        await fetchLiveJobs(surfsenseService);
         return;
       }
       const response =
-        await windmillService.listApprovedExecutionHistory(projectId);
+        await surfsenseService.listApprovedExecutionHistory(projectId);
       setJobs(response.records);
       setCurrentPage(1);
       setSourceIndicator('DEMO');
@@ -290,16 +290,16 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
     setSourceIndicator('DEMO');
     setDiagnostic({
       timestamp: new Date().toISOString(),
-      endpoint: WINDMILL_TARGET_CONFIG.baseUrl,
-      workspace: WINDMILL_TARGET_CONFIG.workspace,
+      endpoint: SURFSENSE_TARGET_CONFIG.baseUrl,
+      workspace: SURFSENSE_TARGET_CONFIG.workspace,
       code: 'NOT_CONNECTED',
       message:
-        'Displaying browser-local DEMO job fixtures. Switch to LOCAL to query http://127.0.0.1:8080 (workspace uor-offline-foundry) via the server-side read-only adapter.',
+        'Displaying browser-local DEMO job fixtures. Switch to LOCAL to query http://127.0.0.1:8000 (workspace uor-offline-foundry) via the server-side read-only adapter.',
       browserNavigatorOnline:
         typeof navigator !== 'undefined' ? navigator.onLine : false,
     });
   }, [
-    windmillService,
+    surfsenseService,
     sourceMode,
     fetchLiveJobs,
     projectId,
@@ -318,20 +318,20 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
         setDiagnostic(null);
       } else {
         const targetSvc =
-          windmillService?.mode === 'LOCAL'
-            ? windmillService
+          surfsenseService?.mode === 'LOCAL'
+            ? surfsenseService
             : defaultBrowserLocalService;
         await fetchLiveJobs(targetSvc);
       }
     },
-    [demoJobs, windmillService, defaultBrowserLocalService, fetchLiveJobs]
+    [demoJobs, surfsenseService, defaultBrowserLocalService, fetchLiveJobs]
   );
 
   // Precompute classification, numeric epoch timestamp, result summary, and lowercase search index once per jobs list
   const classifiedJobs = useMemo<ClassifiedJobItem[]>(
     () =>
       jobs.map((job) => {
-        const evidenceStage = classifyWindmillJobEvidenceStage(job);
+        const evidenceStage = classifySurfSenseJobEvidenceStage(job);
         const statusLabel = STATE_DISPLAY_LABEL[evidenceStage];
         const timestampIso = job.completedAt ?? job.startedAt;
         const parsedMs = Date.parse(timestampIso);
@@ -470,12 +470,12 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
               {sourceIndicator}
             </span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono">Workspace: {WINDMILL_TARGET_CONFIG.workspace}</span>
+            <span className="font-mono">Workspace: {SURFSENSE_TARGET_CONFIG.workspace}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono">Endpoint: {WINDMILL_TARGET_CONFIG.baseUrl}</span>
+            <span className="font-mono">Endpoint: {SURFSENSE_TARGET_CONFIG.baseUrl}</span>
           </div>
           <p className="text-xs text-slate-400 mt-0.5">
-            Read-only Windmill execution history distinguishing Running, Built, and Verified states. No silent fallback from LOCAL to DEMO; compiler execution and release remain disabled.
+            Read-only SurfSense Local job history distinguishing Running, Built, and Verified states. No silent fallback from LOCAL to DEMO; ingest, RAG synthesis, compiler execution, and release remain disabled.
           </p>
         </div>
 
@@ -509,7 +509,7 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              LOCAL (127.0.0.1:8080)
+              LOCAL (127.0.0.1:8000)
             </button>
           </div>
 
@@ -698,7 +698,7 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
                     setCurrentPage(1);
                   }}
                   placeholder="Filter by Job ID or workflow..."
-                  aria-label="Filter recent Windmill jobs"
+                  aria-label="Filter recent SurfSense jobs"
                   data-testid="job-registry-search-input"
                   className="w-full bg-[#0B0F17] border border-slate-800 rounded-md pl-8 pr-3 py-1.5 text-xs font-mono text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
                 />
@@ -743,8 +743,8 @@ export const JobRegistryPanel: React.FC<JobRegistryPanelProps> = ({
                       className="py-6 px-4 text-center font-mono text-slate-400"
                     >
                       {sourceIndicator === 'UNAVAILABLE'
-                        ? 'UNAVAILABLE — Live Windmill job history is not connected or not yet queried. Synthetic DEMO fixtures are not shown in LOCAL mode.'
-                        : 'No Windmill jobs match the active filter.'}
+                        ? 'UNAVAILABLE — Live SurfSense job history is not connected or not yet queried. Synthetic DEMO fixtures are not shown in LOCAL mode.'
+                        : 'No SurfSense jobs match the active filter.'}
                     </td>
                   </tr>
                 ) : (

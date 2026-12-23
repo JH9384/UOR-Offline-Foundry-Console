@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  DemoWindmillExecutionService,
+  DemoSurfSenseExecutionService,
   prepareRustWorkspaceModelContract,
-} from '../shared/adapters/windmillExecutionService';
+} from '../shared/adapters/surfsenseExecutionService';
 import {
-  DEMO_WINDMILL_JOB_FIXTURES,
+  DEMO_SURFSENSE_JOB_FIXTURES,
   INITIAL_APPROVALS,
   INITIAL_ARTIFACTS,
   INITIAL_PROJECTS,
@@ -13,10 +13,10 @@ import {
 import { REVIEWED_SOURCES_REGISTER } from '../shared/data/sourceComplianceRegister';
 import {
   evaluateVerdantEvidenceClassTransition,
-  refuseVerdantQuantumExecutionThroughWindmill,
+  refuseVerdantQuantumExecutionThroughSurfSense,
   VERDANT_AQM_CAPABILITY_INVENTORY,
   VERDANT_AQM_REPO_IDENTITY,
-  VERDANT_AQM_WINDMILL_BOUNDARY,
+  VERDANT_AQM_SURFSENSE_BOUNDARY,
 } from '../shared/data/verdantAqmProgramData';
 import { sourceComplianceService } from '../shared/services/sourceComplianceService';
 import {
@@ -227,6 +227,7 @@ describe('UOR Foundry Security & Compliance Predicates (Vitest)', () => {
       'foundry',
       'hologram-live',
       'verdant-aqm',
+      'surfsense',
     ]);
     for (const src of REVIEWED_SOURCES_REGISTER) {
       expect(src.reviewedCommitSha).toMatch(/^[0-9a-f]{40}$/);
@@ -293,9 +294,9 @@ describe('UOR Foundry Security & Compliance Predicates (Vitest)', () => {
     expect(sanitized.autoReplayPermitted).toBe(false);
   });
 
-  it('blocks live Windmill dispatch in DEMO mode and prepares fail-closed UORust contract', async () => {
-    const demoWindmill = new DemoWindmillExecutionService({
-      fixtures: DEMO_WINDMILL_JOB_FIXTURES,
+  it('blocks live SurfSense dispatch in DEMO mode and prepares fail-closed UORust contract', async () => {
+    const demoSurfSense = new DemoSurfSenseExecutionService({
+      fixtures: DEMO_SURFSENSE_JOB_FIXTURES,
       verifications: INITIAL_VERIFICATION_SUITES,
       artifacts: INITIAL_ARTIFACTS,
     });
@@ -306,33 +307,34 @@ describe('UOR Foundry Security & Compliance Predicates (Vitest)', () => {
       declaredInputs: 'Cargo.toml, Cargo.lock',
     });
 
-    expect(uorustContract.flowPath).toBe('f/uor_foundry/uorust_model_workspace');
+    expect(uorustContract.flowPath).toBe('uor_foundry/uorust_model_workspace');
     expect(uorustContract.flowRegisteredInWorkspace).toBe(false);
     expect(uorustContract.browserCargoExecutionAllowed).toBe(false);
 
-    const dispatchResult = await demoWindmill.submitAuthorizedWorkflow(uorustContract.request);
+    const dispatchResult = await demoSurfSense.submitAuthorizedWorkflow(uorustContract.request);
     expect(dispatchResult.ok).toBe(false);
     if (!dispatchResult.ok) {
       expect(dispatchResult.diagnostic.code).toBe('SANDBOX_ISOLATED');
     }
   });
 
-  it('enforces Verdant AQM Phase 1 evidence class non-promotion invariants and refuses quantum execution through Windmill', () => {
+  it('enforces Verdant AQM Phase 1 evidence class non-promotion invariants and refuses quantum execution through SurfSense', () => {
     expect(VERDANT_AQM_REPO_IDENTITY.baselineCommitSha).toBe(
       '14894d5ade9e6d8bb75d6be1efecaf0d27853a8d'
     );
     expect(
-      VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.quantumExecutionThroughWindmill
+      VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.quantumExecutionThroughSurfSense
     ).toBe(false);
-    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.compilerDispatchEnabled).toBe(
+    expect(VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.compilerDispatchEnabled).toBe(
       false
     );
-    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.workflowExecutionEnabled).toBe(
+    expect(VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.workflowExecutionEnabled).toBe(
       false
     );
-    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.lmStudioResourceBound).toBe(false);
-    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.triggersEnabled).toBe(false);
-    expect(VERDANT_AQM_WINDMILL_BOUNDARY.disabledCapabilities.releaseAuthorityDelegated).toBe(
+    expect(VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.documentIngestEnabled).toBe(false);
+    expect(VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.ragSynthesisEnabled).toBe(false);
+    expect(VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.triggersEnabled).toBe(false);
+    expect(VERDANT_AQM_SURFSENSE_BOUNDARY.disabledCapabilities.releaseAuthorityDelegated).toBe(
       false
     );
 
@@ -382,9 +384,9 @@ describe('UOR Foundry Security & Compliance Predicates (Vitest)', () => {
     expect(flaggedPromo.allowed).toBe(false);
     expect(flaggedPromo.refusalCode).toBe('INCONSISTENCY_FLAGGED_BLOCKS_PROMOTION');
 
-    // 4. Windmill quantum execution dispatch fails closed
-    const refusal = refuseVerdantQuantumExecutionThroughWindmill({
-      operation: 'f/uor_foundry/verdant_run_qiskit',
+    // 4. SurfSense quantum execution dispatch fails closed
+    const refusal = refuseVerdantQuantumExecutionThroughSurfSense({
+      operation: 'uor_foundry/verdant_run_qiskit',
       substrate: 'StabilizerTableau',
       workspace: 'uor-offline-foundry',
     });

@@ -1,17 +1,16 @@
-import { CANONICAL_TOOLCHAIN_PIN_MAP } from '../data/toolchainPinManifest';
-import { WorkflowStageContractName, WorkflowStageId } from '../types/foundry';
+import { CANONICAL_TOOLCHAIN_PIN_MAP } from '../data/toolchainPinManifest.ts';
+import { WorkflowStageContractName, WorkflowStageId } from '../types/foundry.ts';
 
 /**
- * Canonical Windmill Command, Stage, Permission & Argument Registry.
+ * Canonical UOR Command, Stage, Permission & Argument Registry.
  *
  * SINGLE SOURCE OF TRUTH:
- * - Used by `scripts/prepare-windmill-app.mjs` to generate:
- *   1) `uor_foundry.raw_app/backend/generated_command_registry.ts`
- *   2) `uor_foundry.raw_app/flows/prism_hologram_delivery.flow.json`
  * - Enforces real upstream CLI syntax pinned in `toolchainPinManifest.ts`.
  * - Rejects arbitrary shell strings, chat prompts, path traversal, or non-`uor-offline-foundry` workspaces.
+ * - Keeps compiler execution disabled from the browser preview; SurfSense Local provides read-only
+ *   workspace, document, job-run, and air-gapped egress visibility.
  */
-export const ALLOWED_WINDMILL_WORKSPACE = 'uor-offline-foundry' as const;
+export const ALLOWED_LOCAL_WORKSPACE = 'uor-offline-foundry' as const;
 
 export type CanonicalCommandId =
   | 'prism_intake_validate'
@@ -37,26 +36,26 @@ export interface FixedRegistryEntry {
   stageContractName: WorkflowStageContractName;
   executable: 'prismpm' | 'lexlean' | 'hologram' | 'uorust' | 'node';
   fixedArgs: readonly string[];
-  windmillRunnable: string;
-  windmillFlowPath: string;
-  allowedWorkspaces: readonly [typeof ALLOWED_WINDMILL_WORKSPACE];
+  runnablePath: string;
+  flowPath: string;
+  allowedWorkspaces: readonly [typeof ALLOWED_LOCAL_WORKSPACE];
   requiresOperatorApproval: boolean;
   description: string;
   establishesVerification: boolean;
 }
 
-export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
+export const FIXED_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
   {
     commandId: 'prism_intake_validate',
     stageId: 'intake',
     stageContractName: 'INTAKE',
     executable: 'node',
-    fixedArgs: ['backend/intake_validate.ts'],
-    windmillRunnable: 'backend/intake_validate.ts',
-    windmillFlowPath: 'f/uor_foundry/prism_intake_validate',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    fixedArgs: ['intake_validate'],
+    runnablePath: 'local/intake_validate',
+    flowPath: 'uor_foundry/prism_intake_validate',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: false,
-    description: 'Validate sanitized project intake, input mode, and declared dependencies.',
+    description: 'Validate sanitized project intake, input mode, and declared dependencies locally with zero side effects.',
     establishesVerification: false,
   },
   {
@@ -65,9 +64,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'SPECIFY',
     executable: 'lexlean',
     fixedArgs: ['fmt', '--check', '--all'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/prism_specify_validate',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/prism_specify_validate',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Validate authoritative .lex.tex formatting and closed-language bounds (`lexlean fmt --check --all`).',
     establishesVerification: false,
@@ -78,9 +77,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'SPECIFY',
     executable: 'uorust',
     fixedArgs: ['project'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/uorust_model_workspace',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/uorust_model_workspace',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Project pinned Cargo workspace AST & lockfile via model/routes.toml (`uorust project <ws> --out <dir>`).',
     establishesVerification: false,
@@ -91,9 +90,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'LOCK',
     executable: 'prismpm',
     fixedArgs: ['lock', '--check'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/prism_lock_check',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/prism_lock_check',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Verify committed prismpm.lock / lexlean.lock / standards.lock pins (`prismpm --project <path> lock --check`).',
     establishesVerification: false,
@@ -104,9 +103,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'CHECK',
     executable: 'lexlean',
     fixedArgs: ['check', '--all'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/lexlean_check',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/lexlean_check',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Closed-language grammar, closure, and type check (`lexlean check --all`; never verification).',
     establishesVerification: false,
@@ -117,9 +116,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'CHECK',
     executable: 'prismpm',
     fixedArgs: ['check'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/prismpm_check',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/prismpm_check',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Static PrismPM model validation before build (`prismpm --project <path> check`; never verification).',
     establishesVerification: false,
@@ -130,9 +129,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'BUILD',
     executable: 'lexlean',
     fixedArgs: ['build', '--all'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/lexlean_build',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/lexlean_build',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Emit Lean 4, LaTeX, source maps, and semantic-module IR (`lexlean build --all`; never verification).',
     establishesVerification: false,
@@ -143,9 +142,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'BUILD',
     executable: 'prismpm',
     fixedArgs: ['build', '--locked'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/prismpm_build_locked',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/prismpm_build_locked',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Compile Cargo crate, import-free Core-Wasm, HOLOVIEW, and .holo archive under locked inputs.',
     establishesVerification: false,
@@ -156,9 +155,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'VERIFY',
     executable: 'lexlean',
     fixedArgs: ['verify', '--all'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/lexlean_verify',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/lexlean_verify',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Replay proofs in leanprover/lean4:v4.32.1 + leanchecker and audit #print axioms.',
     establishesVerification: true,
@@ -169,9 +168,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'VERIFY',
     executable: 'prismpm',
     fixedArgs: ['verify'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/prismpm_verify',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/prismpm_verify',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Independent PrismPM verify gate across Lean, LCNF, Core-Wasm, and acceptance vectors.',
     establishesVerification: true,
@@ -182,9 +181,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'INSPECT',
     executable: 'hologram',
     fixedArgs: ['--json', 'inspect'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/hologram_inspect',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/hologram_inspect',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Inspect physical HOLO v4 / UORC v5 archive structure via `hologram --json inspect <ref>`.',
     establishesVerification: false,
@@ -195,9 +194,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'INSPECT',
     executable: 'hologram',
     fixedArgs: ['--json', 'verify', '--path'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/hologram_verify',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/hologram_verify',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Validate archive directory hashes and extension contracts via `hologram --json verify --path <ref>`.',
     establishesVerification: true,
@@ -208,9 +207,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'PREVIEW',
     executable: 'hologram',
     fixedArgs: ['--json', 'holo', 'plan'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/hologram_plan',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/hologram_plan',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Payload-free execution planning via `hologram --json holo plan <ref>` prior to sandboxed run.',
     establishesVerification: false,
@@ -221,9 +220,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'PREVIEW',
     executable: 'hologram',
     fixedArgs: ['--json', 'run', '--output-format', 'json'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/hologram_run',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/hologram_run',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Execute import-free Core-Wasm guest inside fuel/memory/deadline sandbox (`hologram --json run --output-format json <ref>`).',
     establishesVerification: false,
@@ -233,10 +232,10 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageId: 'review',
     stageContractName: 'REVIEW',
     executable: 'node',
-    fixedArgs: ['backend/workflow_dispatch.ts'],
-    windmillRunnable: 'backend/workflow_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/prism_review_qualify',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    fixedArgs: ['review_qualify'],
+    runnablePath: 'local/review_qualify',
+    flowPath: 'uor_foundry/prism_review_qualify',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Fail-closed human qualification & acceptance gate validation prior to browser export.',
     establishesVerification: false,
@@ -247,9 +246,9 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
     stageContractName: 'EXPORT_RELEASE',
     executable: 'prismpm',
     fixedArgs: ['export-browser'],
-    windmillRunnable: 'backend/prism_stage_dispatch.ts',
-    windmillFlowPath: 'f/uor_foundry/prismpm_export_browser',
-    allowedWorkspaces: [ALLOWED_WINDMILL_WORKSPACE],
+    runnablePath: 'local/prism_stage_dispatch',
+    flowPath: 'uor_foundry/prismpm_export_browser',
+    allowedWorkspaces: [ALLOWED_LOCAL_WORKSPACE],
     requiresOperatorApproval: true,
     description: 'Export verified immutable browser bundle & HOLOVIEW artifacts after human release approval.',
     establishesVerification: false,
@@ -258,7 +257,7 @@ export const FIXED_WINDMILL_COMMAND_REGISTRY: readonly FixedRegistryEntry[] = [
 
 export const CANONICAL_COMMAND_BY_ID: Record<CanonicalCommandId, FixedRegistryEntry> =
   Object.fromEntries(
-    FIXED_WINDMILL_COMMAND_REGISTRY.map((entry) => [entry.commandId, entry])
+    FIXED_COMMAND_REGISTRY.map((entry) => [entry.commandId, entry])
   ) as Record<CanonicalCommandId, FixedRegistryEntry>;
 
 export interface CanonicalWorkflowStageSpec {
@@ -278,7 +277,7 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'INTAKE',
     stageId: 'intake',
     uorGate: 'REGISTER',
-    runnable: 'backend/intake_validate.ts',
+    runnable: 'local/intake_validate',
     fixedCommandId: 'prism_intake_validate',
   },
   {
@@ -286,7 +285,7 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'SPECIFY',
     stageId: 'specify',
     uorGate: 'REVIEW',
-    runnable: 'backend/prism_stage_dispatch.ts',
+    runnable: 'local/prism_stage_dispatch',
     fixedCommandId: 'prism_specify_validate',
   },
   {
@@ -294,7 +293,7 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'LOCK',
     stageId: 'lock',
     uorGate: 'REVIEW',
-    runnable: 'backend/prism_stage_dispatch.ts',
+    runnable: 'local/prism_stage_dispatch',
     fixedCommandId: 'prism_lock_check',
   },
   {
@@ -302,7 +301,7 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'CHECK',
     stageId: 'check',
     uorGate: 'AUTHORIZE TEST',
-    runnable: 'backend/prism_stage_dispatch.ts',
+    runnable: 'local/prism_stage_dispatch',
     fixedCommandId: 'prismpm_check',
     note: 'Check never certifies verification.',
   },
@@ -311,7 +310,7 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'BUILD',
     stageId: 'build',
     uorGate: 'EXECUTE',
-    runnable: 'backend/prism_stage_dispatch.ts',
+    runnable: 'local/prism_stage_dispatch',
     fixedCommandId: 'prismpm_build_locked',
     note: 'Build never equates to verification.',
   },
@@ -320,7 +319,7 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'VERIFY',
     stageId: 'verify',
     uorGate: 'VERIFY EVIDENCE',
-    runnable: 'backend/prism_stage_dispatch.ts',
+    runnable: 'local/prism_stage_dispatch',
     fixedCommandId: 'prismpm_verify',
   },
   {
@@ -328,7 +327,7 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'INSPECT',
     stageId: 'inspect',
     uorGate: 'VERIFY EVIDENCE',
-    runnable: 'backend/prism_stage_dispatch.ts',
+    runnable: 'local/prism_stage_dispatch',
     fixedCommandId: 'hologram_inspect',
   },
   {
@@ -336,7 +335,7 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'PREVIEW',
     stageId: 'preview',
     uorGate: 'EXECUTE',
-    runnable: 'backend/prism_stage_dispatch.ts',
+    runnable: 'local/prism_stage_dispatch',
     fixedCommandId: 'hologram_run',
   },
   {
@@ -344,7 +343,7 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'REVIEW',
     stageId: 'review',
     uorGate: 'QUALIFY',
-    runnable: 'backend/workflow_dispatch.ts',
+    runnable: 'local/review_qualify',
     fixedCommandId: 'prism_review_qualify',
   },
   {
@@ -352,24 +351,24 @@ export const CANONICAL_WORKFLOW_STAGES: readonly CanonicalWorkflowStageSpec[] = 
     stageContractName: 'EXPORT_RELEASE',
     stageId: 'export_release',
     uorGate: 'REVIEW RELEASE',
-    runnable: 'backend/prism_stage_dispatch.ts',
+    runnable: 'local/prism_stage_dispatch',
     fixedCommandId: 'prismpm_export_browser',
     failClosed: true,
   },
 ] as const;
 
 /**
- * Generates the canonical Windmill flow proposal JSON from the single registry
- * and pinned repository manifest so zero drift can occur between code and flow JSON.
+ * Generates the canonical workflow proposal manifest from the single registry
+ * and pinned repository manifest so zero drift occurs between code and specs.
  */
 export function buildCanonicalPrismFlowManifest() {
   return {
-    schema: 'uor.foundry.windmill-flow-proposal.v1',
-    generatedBy: 'src/shared/adapters/windmillCommandRegistry.ts via scripts/prepare-windmill-app.mjs',
+    schema: 'uor.foundry.workflow-proposal.v1',
+    generatedBy: 'src/shared/adapters/surfsenseCommandRegistry.ts',
     epistemicCondition: 'PROPOSED',
-    registrationStatus: 'PREPARED_NOT_REGISTERED',
-    workspace: ALLOWED_WINDMILL_WORKSPACE,
-    flowPath: 'f/uor_foundry/prism_hologram_delivery',
+    registrationStatus: 'LOCAL_CONTRACT_ONLY',
+    workspace: ALLOWED_LOCAL_WORKSPACE,
+    flowPath: 'uor_foundry/prism_hologram_delivery',
     summary: '10-stage fail-closed Prism source-to-Hologram DAG using fixed allowlisted CLI subcommands.',
     toolchainPins: {
       prismpm: `UOR-Foundation/PrismPM@${CANONICAL_TOOLCHAIN_PIN_MAP.prismpm}`,
@@ -377,6 +376,7 @@ export function buildCanonicalPrismFlowManifest() {
       foundry: `UOR-Foundation/foundry@${CANONICAL_TOOLCHAIN_PIN_MAP.foundry}`,
       hologramLive: `Hologram-Technologies/hologram-live@${CANONICAL_TOOLCHAIN_PIN_MAP['hologram-live']}`,
       uorust: `afflom/UORust@${CANONICAL_TOOLCHAIN_PIN_MAP.uorust}`,
+      surfsense: `MODSetter/SurfSense@${CANONICAL_TOOLCHAIN_PIN_MAP.surfsense}`,
       lean: 'leanprover/lean4:v4.32.1',
     },
     stages: CANONICAL_WORKFLOW_STAGES.map((stage) => ({
@@ -446,19 +446,19 @@ const SAFE_RELATIVE_PATH_REGEX = /^[a-zA-Z0-9._/-]+$/;
 const SAFE_REVISION_REGEX = /^[a-zA-Z0-9._/@:-]{4,128}$/;
 
 /**
- * Validates any execution request strictly against the fixed Windmill command registry.
+ * Validates any execution request strictly against the fixed canonical command registry.
  * Rejects arbitrary shell strings, chat-supplied commands, path traversal (`..`),
- * wrong Windmill workspace targets, or unallowlisted flags.
+ * wrong workspace targets, or unallowlisted flags.
  */
 export function validateFixedRegistryCommand(
   params: FixedCommandDispatchRequest
 ): CommandValidationResult {
-  const workspace = (params.workspace ?? ALLOWED_WINDMILL_WORKSPACE).trim();
-  if (workspace !== ALLOWED_WINDMILL_WORKSPACE) {
+  const workspace = (params.workspace ?? ALLOWED_LOCAL_WORKSPACE).trim();
+  if (workspace !== ALLOWED_LOCAL_WORKSPACE) {
     return {
       allowed: false,
       code: 'COMMAND_REGISTRY_REFUSAL',
-      reason: `Refused unauthorized Windmill workspace "${workspace}". Only "${ALLOWED_WINDMILL_WORKSPACE}" is permitted.`,
+      reason: `Refused unauthorized workspace "${workspace}". Only "${ALLOWED_LOCAL_WORKSPACE}" is permitted.`,
     };
   }
 
@@ -467,16 +467,16 @@ export function validateFixedRegistryCommand(
       allowed: false,
       code: 'COMMAND_REGISTRY_REFUSAL',
       reason:
-        'Refused arbitrary raw shell/chat command string. Only fixed commandId identifiers from FIXED_WINDMILL_COMMAND_REGISTRY may be scheduled.',
+        'Refused arbitrary raw shell/chat command string. Only fixed commandId identifiers from FIXED_COMMAND_REGISTRY may be scheduled.',
     };
   }
 
-  const entry = FIXED_WINDMILL_COMMAND_REGISTRY.find((c) => c.commandId === params.commandId);
+  const entry = FIXED_COMMAND_REGISTRY.find((c) => c.commandId === params.commandId);
   if (!entry) {
     return {
       allowed: false,
       code: 'COMMAND_REGISTRY_REFUSAL',
-      reason: `Refused unknown commandId "${params.commandId ?? 'MISSING'}": not in fixed Windmill command registry.`,
+      reason: `Refused unknown commandId "${params.commandId ?? 'MISSING'}": not in fixed command registry.`,
     };
   }
 

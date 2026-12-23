@@ -194,7 +194,7 @@ export interface WorkflowDefinition {
   epistemicCondition: EpistemicCondition;
   description: string;
   supportedFamilies: ProductFamily[];
-  windmillFlowPath: string;
+  flowPath: string;
   stages: WorkflowStageTemplate[];
 }
 
@@ -232,7 +232,7 @@ export interface WorkflowRun {
   currentStageId: WorkflowStageId;
   overallStatus: 'QUEUED' | 'RUNNING' | 'BLOCKED' | 'FAILED' | 'COMPLETED';
   executionMode: 'BROWSER_SIMULATION';
-  windmillTargetPath: string;
+  targetPath: string;
   startedAt: string;
   updatedAt: string;
   stages: StageExecutionRecord[];
@@ -247,7 +247,8 @@ export type ReviewedSourceId =
   | 'lexlean'
   | 'foundry'
   | 'hologram-live'
-  | 'verdant-aqm';
+  | 'verdant-aqm'
+  | 'surfsense';
 
 export type SourceIntegrationStatus =
   | 'REFERENCE ONLY'
@@ -567,7 +568,7 @@ export interface AiAdvisoryEntry {
 export interface SystemConnectionRecord {
   id: string;
   name: string;
-  category: 'Orchestration' | 'AI Runtime' | 'Source Control' | 'Compiler & MCP' | 'Engineering Core' | 'Verification';
+  category: 'Orchestration' | 'Evidence & Knowledge' | 'AI Runtime' | 'Source Control' | 'Compiler & MCP' | 'Engineering Core' | 'Verification';
   status: ConnectionStatus;
   epistemicCondition: EpistemicCondition;
   targetEndpoint: string;
@@ -612,11 +613,11 @@ export type ConnectivityProfile =
   | 'ONLINE_AUTHORIZED'
   | 'AIR_GAPPED_TRANSFER';
 
-export type WindmillDeploymentOption =
+export type SurfSenseDeploymentOption =
   | 'VITE_AUTHENTICATED_LOCAL_PROXY'
-  | 'WINDMILL_NATIVE_WMILL_TS';
+  | 'SURFSENSE_DOCKER_CADDY_STACK';
 
-export type WindmillJobState =
+export type SurfSenseJobState =
   | 'QUEUED'
   | 'RUNNING'
   | 'COMPLETED'
@@ -633,9 +634,35 @@ export type AuthoritativeEvidenceLifecycleState =
   | 'BLOCKED'
   | 'RELEASE APPROVED';
 
-export interface WindmillHealthStatus {
+export interface SurfSenseWorkspaceSummary {
+  id: string;
+  name: string;
+  description?: string;
+  documentCount?: number;
+  createdAt?: string;
+}
+
+export interface SurfSenseDocumentRecord {
+  id: string;
+  workspaceId: string;
+  title: string;
+  documentType?: string;
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  sha256?: string;
+}
+
+export interface SurfSenseEgressRule {
+  id: string;
+  host: string;
+  allowed: boolean;
+  scope?: string;
+}
+
+export interface SurfSenseHealthStatus {
   mode: IntegrationMode;
-  deploymentOption: WindmillDeploymentOption;
+  deploymentOption: SurfSenseDeploymentOption;
   workspace: string;
   endpoint: string;
   reachable: boolean;
@@ -643,17 +670,18 @@ export interface WindmillHealthStatus {
   permissionsValidated: boolean;
   checkedAt: string;
   diagnosticMessage: string;
-  registeredRunnables?: string[];
+  version?: string;
+  workspaceCount?: number;
+  registeredCapabilities?: string[];
   registeredFlows?: string[];
-  wmillContractStatus?:
-    | 'WMILL_TS_NOT_GENERATED'
-    | 'WMILL_CONTRACT_VALIDATED'
+  contractStatus?:
+    | 'LOCAL_CONTRACT_ONLY'
     | 'LOCAL_PROXY_VALIDATED';
   readOnlyHealthVerified?: boolean;
   dispatchEnabled?: boolean;
 }
 
-export interface WindmillJobIdentity {
+export interface SurfSenseJobIdentity {
   jobId: string;
   workspace: string;
   flowPath: string;
@@ -662,7 +690,7 @@ export interface WindmillJobIdentity {
   idempotencyKey: string;
 }
 
-export interface WindmillExecutionRequest {
+export interface SurfSenseExecutionRequest {
   requestId: string;
   idempotencyKey: string;
   projectId: string;
@@ -674,7 +702,7 @@ export interface WindmillExecutionRequest {
   requestedAt: string;
 }
 
-export interface WindmillJobRecord {
+export interface SurfSenseJobRecord {
   jobId: string;
   projectId: string;
   workflowId: string;
@@ -683,7 +711,7 @@ export interface WindmillJobRecord {
   flowVersion: string;
   flowRegisteredInWorkspace: boolean;
   sourceRevision: string;
-  state: WindmillJobState;
+  state: SurfSenseJobState;
   startedAt: string;
   completedAt?: string;
   durationMs?: number;
@@ -706,7 +734,7 @@ export interface VerifiedEvidenceRef {
   isAuthoritative: boolean;
 }
 
-export type WindmillDiagnosticCode =
+export type SurfSenseDiagnosticCode =
   | 'NOT_CONNECTED'
   | 'AUTH_NOT_VALIDATED'
   | 'FLOW_UNREGISTERED'
@@ -715,11 +743,11 @@ export type WindmillDiagnosticCode =
   | 'DUPLICATE_JOB_RESPONSE'
   | 'STALE_JOB_RESPONSE';
 
-export interface WindmillConnectionDiagnostic {
+export interface SurfSenseConnectionDiagnostic {
   timestamp: string;
   endpoint: string;
   workspace: string;
-  code: WindmillDiagnosticCode;
+  code: SurfSenseDiagnosticCode;
   message: string;
   browserNavigatorOnline: boolean;
 }
@@ -796,7 +824,7 @@ export interface DraftChangeProposal {
   authorityNote: string;
 }
 
-export type ChatProviderKind = 'MOCK_PREVIEW_PROVIDER' | 'WINDMILL_LM_STUDIO_RUNNABLE';
+export type ChatProviderKind = 'MOCK_PREVIEW_PROVIDER' | 'SURFSENSE_LOCAL_RAG_PROVIDER';
 
 export type ChatGenerationState = 'IDLE' | 'GENERATING' | 'CANCELLED' | 'ERROR';
 
@@ -1096,7 +1124,7 @@ export interface FoundrySourcePackageManifest {
   createdAt: string;
   exportedBy: string;
   targetDestination: SourcePackageDestination;
-  targetWindmillWorkspace: 'uor-offline-foundry';
+  targetWorkspace: 'uor-offline-foundry';
   reviewConfirmed: true;
   reviewSummary: string;
   reviewStatus: ProjectAuthoringWorkspace['reviewStatus'];
@@ -1157,7 +1185,7 @@ export interface VerdantExperimentDefinition {
   verificationOracle: string;
   currentEvidenceClass: VerdantEvidenceClass;
   utqcTier: VerdantUtqcHonestyTier;
-  windmillExecutionPermitted: false;
+  surfsenseExecutionPermitted: false;
   promotionBlocker: string;
 }
 

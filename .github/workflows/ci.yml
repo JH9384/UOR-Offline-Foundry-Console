@@ -8,7 +8,7 @@ on:
 
 jobs:
   verify:
-    name: Typecheck, Windmill Packaging, Security, Unit & E2E Tests
+    name: Typecheck, Security, Unit & E2E Tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -23,14 +23,8 @@ jobs:
       - name: Install dependencies cleanly
         run: npm ci
 
-      - name: Root TypeScript typecheck (independent of Windmill staged files)
+      - name: Root TypeScript typecheck
         run: npm run typecheck
-
-      - name: Prepare Windmill full-code app shared library
-        run: npm run windmill:prepare
-
-      - name: Validate Windmill full-code app package closure & standalone typecheck
-        run: npm run windmill:validate
 
       - name: Mandatory security regression & predicate tests
         run: npm run test:security

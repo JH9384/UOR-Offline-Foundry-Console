@@ -6,8 +6,8 @@ Phase 1 of the **UOR × Verdant AQM** product program registers **Verdant AQM** 
 
 ### Architectural Invariants
 - **Verdant AQM (`afflom/verdant-aqm`)**: Independent Rust + Lean 4 + WebAssembly algebraic quantum simulation engine (`crates/verdant`, `lean/Verdant`, `src/aqm`, `model/`). Owns quantum substrate routing (`CliffordTableau`, `DecisionDiagram`, `MatrixProductState`, `StateVector`, `DensityMatrix`, `RelationalHilbert`, `ContinuousVariable`, `StreamingRegister`), Qiskit `QuantumCircuit` ingest, and Lean 4 formal algebraic models.
-- **UOR Offline Foundry (`JH9384/UOR-Offline-Foundry-Console`)**: Control, qualification, provenance custody, and governance plane. Owns commit-pinned source registration, capability/claim discrepancy auditing (`AQ-01`..`AQ-23`), experiment and benchmark planning, explicit evidence classification (`TESTED`, `REPRODUCED`, `FORMALLY_VERIFIED`, `NOT_VERIFIED`), and fail-closed Windmill orchestration boundaries.
-- **Zero Duplication / Zero Quantum Execution in Windmill (Phase 1)**: Foundry never duplicates Verdant's Rust/Lean workspace and never dispatches quantum simulation, compiler builds, LM Studio inference, triggers, or release authority through Windmill in Phase 1.
+- **UOR Offline Foundry (`JH9384/UOR-Offline-Foundry-Console`)**: Control, qualification, provenance custody, and governance plane. Owns commit-pinned source registration, capability/claim discrepancy auditing (`AQ-01`..`AQ-23`), experiment and benchmark planning, explicit evidence classification (`TESTED`, `REPRODUCED`, `FORMALLY_VERIFIED`, `NOT_VERIFIED`), and fail-closed SurfSense Local read-only boundaries.
+- **Zero Duplication / Zero Quantum Execution in SurfSense (Phase 1)**: Foundry never duplicates Verdant's Rust/Lean workspace and never dispatches quantum simulation, compiler builds, document ingestion, RAG synthesis, triggers, or release authority through SurfSense in Phase 1.
 
 ---
 
@@ -95,15 +95,15 @@ Per governance policy, **UOR Foundry explicitly flags every inconsistency and ne
 
 ---
 
-## 6. Read-Only API & Windmill Boundary (Phase 1)
+## 6. Read-Only API & SurfSense Local Boundary (Phase 1)
 
 | Boundary Control | Phase 1 State | Enforcement |
 | --- | --- | --- |
-| **Workspace** | `uor-offline-foundry` (`http://127.0.0.1:8080`) | Strictly validated on every server proxy call |
-| **Permitted Read-Only Scripts** | `u/admin/worker_smoke_test`, `u/admin/runtime_health`, `u/admin/intake_validate`, `u/admin/job_status` | Fixed server-side allowlist |
-| **Quantum Execution via Windmill** | `false` (`DISABLED`) | `refuseVerdantQuantumExecutionThroughWindmill` returns `QUANTUM_EXECUTION_DISABLED_PHASE1` (`sideEffectsExecuted: false`) |
-| **Compiler / Cargo / Lean Dispatch** | `false` (`DISABLED`) | Blocked in runtime health and stage dispatcher |
-| **LM Studio / Local Model Binding** | `false` (`DISABLED`) | Unbound (`NOT CONNECTED`) |
+| **Workspace** | `uor-offline-foundry` (`http://127.0.0.1:8000`) | Strictly validated on every server proxy call |
+| **Permitted Read-Only Routes** | `GET /api/surfsense/health`, `/workspaces`, `/documents`, `/jobs`, `/jobs/:jobId`, `/egress`, plus non-executing `POST /api/surfsense/intake/validate` | Fixed server-side allowlist |
+| **Quantum Execution via SurfSense** | `false` (`DISABLED`) | `refuseVerdantQuantumExecutionThroughSurfSense` returns `QUANTUM_EXECUTION_DISABLED_PHASE1` (`sideEffectsExecuted: false`) |
+| **Compiler / Cargo / Lean Dispatch** | `false` (`DISABLED`) | Blocked in runtime health and adapter |
+| **Document Ingest & RAG Synthesis** | `false` (`DISABLED`) | Strictly read-only inspection only |
 | **Automated Triggers / Schedules** | `false` (`DISABLED`) | Zero background triggers |
 | **Release Authority Delegation** | `false` (`RELEASE BLOCKED`) | Requires independent human governance board sign-off |
 
@@ -111,7 +111,7 @@ Per governance policy, **UOR Foundry explicitly flags every inconsistency and ne
 
 ## 7. Multi-Phase Program Roadmap
 
-- **Phase 1 (`IN_PROGRESS — PHASE 1 DELIVERED`)**: Governance Registration, `AQ-01`..`AQ-23` Discrepancy Flagging, Researcher/PM Views & Read-Only Boundary.
+- **Phase 1 (`IN_PROGRESS — PHASE 1 DELIVERED`)**: Governance Registration, `AQ-01`..`AQ-23` Discrepancy Flagging, Researcher/PM Views & Read-Only SurfSense Boundary.
 - **Phase 2 (`PLANNED — BLOCKED ON PHASE 1 SIGN-OFF`)**: Upstream `afflom/verdant-aqm` ID-Table Reconciliation (`AQ-03`..`AQ-16`, `#uorc=` vs `#vdnt=`, `prismKernel.ts` 23/23 parity) & Local Offline Replay Verifier.
-- **Phase 3 (`PLANNED — FUTURE MILESTONE`)**: Fixed-Registry Windmill Read-Only Evidence Ingestion for Signed Verdant Receipts (`#uorc=`).
+- **Phase 3 (`PLANNED — FUTURE MILESTONE`)**: Read-Only SurfSense Evidence Metadata Indexing for Signed Verdant Receipts (`#uorc=`).
 - **Phase 4 (`PLANNED — FUTURE MILESTONE`)**: Multi-Verifier Qualification & Human Release Governance Board Sign-Off.

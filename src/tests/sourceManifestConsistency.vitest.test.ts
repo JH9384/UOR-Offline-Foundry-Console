@@ -5,9 +5,10 @@ import {
   buildCanonicalPrismFlowManifest,
   CANONICAL_COMMAND_BY_ID,
   CANONICAL_WORKFLOW_STAGES,
-  FIXED_WINDMILL_COMMAND_REGISTRY,
+  FIXED_COMMAND_REGISTRY,
   validateFixedRegistryCommand,
-} from '../shared/adapters/windmillCommandRegistry';
+} from '../shared/adapters/surfsenseCommandRegistry';
+import { REPOSITORY_INVENTORY } from '../shared/data/repositoryInventory';
 import { REVIEWED_SOURCES_REGISTER } from '../shared/data/sourceComplianceRegister';
 import {
   HISTORICAL_INVALID_PINS,
@@ -39,16 +40,15 @@ import {
 import { sourceComplianceService } from '../shared/services/sourceComplianceService';
 import { VerificationSuiteRecord } from '../shared/types/foundry';
 
-describe('CI Manifest Consistency, Windmill Registry Convergence, .holo Negative Suite & Independent Source Compliance', () => {
-  it('validates local manifest consistency across pin manifest, compliance register, flow JSON, seed data, and docs without claiming live GitHub verification', () => {
+describe('CI Manifest Consistency, SurfSense Registry Convergence, .holo Negative Suite & Independent Source Compliance', () => {
+  it('validates local manifest consistency across pin manifest, compliance register, canonical flow manifest, seed data, and docs without claiming live GitHub verification', () => {
     const repoRoot = process.cwd();
-    const flowJsonPath = path.join(repoRoot, 'uor_foundry.raw_app/flows/prism_hologram_delivery.flow.json');
-    const flowJson = JSON.parse(fs.readFileSync(flowJsonPath, 'utf8'));
+    const flowManifest = buildCanonicalPrismFlowManifest();
 
     const externalTextArtifacts = [
       {
-        label: 'uor_foundry.raw_app/flows/prism_hologram_delivery.flow.json',
-        text: fs.readFileSync(flowJsonPath, 'utf8'),
+        label: 'buildCanonicalPrismFlowManifest()',
+        text: JSON.stringify(flowManifest),
       },
       {
         label: 'docs/MAC_STUDIO_QUALIFICATION.md',
@@ -70,11 +70,15 @@ describe('CI Manifest Consistency, Windmill Registry Convergence, .holo Negative
         label: 'src/shared/data/seedFoundryData.ts',
         text: fs.readFileSync(path.join(repoRoot, 'src/shared/data/seedFoundryData.ts'), 'utf8'),
       },
+      {
+        label: 'src/shared/data/repositoryInventory.ts',
+        text: fs.readFileSync(path.join(repoRoot, 'src/shared/data/repositoryInventory.ts'), 'utf8'),
+      },
     ];
 
     const report = validateLocalSourceManifestConsistency({
       complianceRegister: REVIEWED_SOURCES_REGISTER,
-      flowToolchainPins: flowJson.toolchainPins,
+      flowToolchainPins: flowManifest.toolchainPins,
       externalTextArtifacts,
     });
 
@@ -85,7 +89,15 @@ describe('CI Manifest Consistency, Windmill Registry Convergence, .holo Negative
     expect(report.remoteCommitResolution.checked).toBe(false);
     expect(report.remoteCommitResolution.mode).toBe('OFFLINE_LOCAL_ONLY');
 
-    // Ensure no stale invalid commit SHAs survive in docs/seed/flow files
+    // Verify any pinned repository present in REPOSITORY_INVENTORY matches its canonical SHA
+    for (const pinned of PINNED_REPOSITORY_MANIFEST) {
+      const inv = REPOSITORY_INVENTORY.find((r) => r.id === pinned.sourceId);
+      if (inv && inv.role.includes('Commit ')) {
+        expect(inv.role).toContain(pinned.pinnedCommitSha);
+      }
+    }
+
+    // Ensure no stale invalid commit SHAs survive in docs/seed/flow/inventory files
     for (const staleSha of HISTORICAL_INVALID_PINS) {
       for (const art of externalTextArtifacts) {
         expect(art.text).not.toContain(staleSha);
@@ -123,64 +135,49 @@ describe('CI Manifest Consistency, Windmill Registry Convergence, .holo Negative
     expect(VERDANT_AQM_BENCHMARK_PLANS).toHaveLength(4);
   });
 
-  it('guarantees every workflow stage resolves 1-to-1 to a canonical Windmill registry command and rejects injected commands/traversal', async () => {
-    const repoRoot = process.cwd();
-    const flowJsonPath = path.join(repoRoot, 'uor_foundry.raw_app/flows/prism_hologram_delivery.flow.json');
-    const flowJson = JSON.parse(fs.readFileSync(flowJsonPath, 'utf8'));
-    const generatedRegistry = await import(
-      '../../uor_foundry.raw_app/backend/generated_command_registry'
-    );
-    const { main: dispatchStage } = await import(
-      '../../uor_foundry.raw_app/backend/prism_stage_dispatch'
-    );
+  it('guarantees every workflow stage resolves 1-to-1 to a canonical SurfSense registry command and rejects injected commands/traversal', () => {
+    const flowManifest = buildCanonicalPrismFlowManifest();
+    expect(flowManifest.stages.length).toBe(CANONICAL_WORKFLOW_STAGES.length);
 
-    const expectedManifest = buildCanonicalPrismFlowManifest();
-    expect(flowJson.stages).toEqual(expectedManifest.stages);
-    expect(flowJson.stages.length).toBe(CANONICAL_WORKFLOW_STAGES.length);
-
-    for (const stage of flowJson.stages as Array<{
+    for (const stage of flowManifest.stages as Array<{
       stageId: string;
       fixedCommandId: keyof typeof CANONICAL_COMMAND_BY_ID;
       runnable: string;
     }>) {
-      const matches = FIXED_WINDMILL_COMMAND_REGISTRY.filter(
+      const matches = FIXED_COMMAND_REGISTRY.filter(
         (c) => c.commandId === stage.fixedCommandId
       );
       expect(matches).toHaveLength(1);
       expect(matches[0].stageId).toBe(stage.stageId);
-      expect(matches[0].windmillRunnable).toBe(stage.runnable);
-      expect(generatedRegistry.FIXED_STAGE_COMMANDS[stage.fixedCommandId]).toBeTruthy();
-      expect(generatedRegistry.FIXED_STAGE_COMMANDS[stage.fixedCommandId].fixedArgs).toEqual([
+      expect(matches[0].runnablePath).toBe(stage.runnable);
+      expect(CANONICAL_COMMAND_BY_ID[stage.fixedCommandId]).toBeTruthy();
+      expect(CANONICAL_COMMAND_BY_ID[stage.fixedCommandId].fixedArgs).toEqual([
         ...matches[0].fixedArgs,
       ]);
     }
 
     // Never allow unsupported CLI syntax
-    expect(JSON.stringify(FIXED_WINDMILL_COMMAND_REGISTRY)).not.toContain('hologram pack');
+    expect(JSON.stringify(FIXED_COMMAND_REGISTRY)).not.toContain('hologram pack');
 
-    // Reject shell injection, unknown command, path traversal, and wrong workspace in backend runnable
-    const injectRes = await dispatchStage({
+    // Reject shell injection, path traversal, and wrong workspace in registry validator
+    const injectRes = validateFixedRegistryCommand({
       workspace: 'uor-offline-foundry',
       commandId: 'prismpm_check',
       rawCommandString: 'prismpm check && curl evil.example',
       projectRelativePath: 'examples/Calculator',
       sourceRevision: 'prismpm/main@6c876017',
-      operatorApproved: true,
-      idempotencyKey: 'k-1',
     });
-    expect(injectRes.dispatched).toBe(false);
-    expect(injectRes.status).toBe('REJECTED_INVALID_COMMAND');
+    expect(injectRes.allowed).toBe(false);
+    expect(injectRes.code).toBe('COMMAND_REGISTRY_REFUSAL');
 
-    const traversalRes = await dispatchStage({
+    const traversalRes = validateFixedRegistryCommand({
       workspace: 'uor-offline-foundry',
       commandId: 'prismpm_verify',
       projectRelativePath: '../secrets',
       sourceRevision: 'prismpm/main@6c876017',
-      operatorApproved: true,
-      idempotencyKey: 'k-2',
     });
-    expect(traversalRes.dispatched).toBe(false);
-    expect(traversalRes.status).toBe('REJECTED_INVALID_COMMAND');
+    expect(traversalRes.allowed).toBe(false);
+    expect(traversalRes.code).toBe('COMMAND_REGISTRY_REFUSAL');
 
     const wrongWs = validateFixedRegistryCommand({
       workspace: 'other-workspace',

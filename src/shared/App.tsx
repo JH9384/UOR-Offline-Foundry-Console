@@ -26,7 +26,7 @@ import { RepositoriesView } from './components/views/RepositoriesView';
 import { VerificationView } from './components/views/VerificationView';
 import { WorkflowsView } from './components/views/WorkflowsView';
 import {
-  DEMO_WINDMILL_JOB_FIXTURES,
+  DEMO_SURFSENSE_JOB_FIXTURES,
   INITIAL_ACTIVITY,
   INITIAL_AI_ADVISORIES,
   INITIAL_APPROVALS,
@@ -84,9 +84,9 @@ import {
   SourcePackageDestination,
   SyncConflictRecord,
   VerificationSuiteRecord,
-  WindmillExecutionRequest,
-  WindmillHealthStatus,
-  WindmillJobRecord,
+  SurfSenseExecutionRequest,
+  SurfSenseHealthStatus,
+  SurfSenseJobRecord,
   WorkflowRun,
   WorkspaceMode,
 } from './types/foundry';
@@ -108,8 +108,8 @@ interface AppWorkspaceState {
   previews: Record<string, PreviewConfigState>;
   draftHistory: DraftHistoryEntry[];
   checkpoints: ProjectCheckpoint[];
-  workflowRequests: WindmillExecutionRequest[];
-  jobReferences: WindmillJobRecord[];
+  workflowRequests: SurfSenseExecutionRequest[];
+  jobReferences: SurfSenseJobRecord[];
   operations: DurableOperation[];
   syncConflicts: SyncConflictRecord[];
   offlineQueue: OfflineQueueItem[];
@@ -130,7 +130,7 @@ function createDefaultSnapshot(): DurableWorkspaceSnapshot {
     updatedAt: new Date().toISOString(),
     authoritativeDatabase: false,
     persistenceNotice:
-      'Browser IndexedDB/localStorage cache only. Authoritative state lives in controlled Mac Studio repositories & Windmill.',
+      'Browser IndexedDB/localStorage cache only. Authoritative state lives in controlled Mac Studio repositories & SurfSense Local.',
     integrationMode: 'DEMO',
     connectivityProfile: 'OFFLINE_ONLY',
     selectedProjectId: INITIAL_PROJECTS[0]?.id ?? 'proj-prism-calc',
@@ -147,7 +147,7 @@ function createDefaultSnapshot(): DurableWorkspaceSnapshot {
     draftHistory: [],
     checkpoints: [],
     workflowRequests: [],
-    jobReferences: DEMO_WINDMILL_JOB_FIXTURES,
+    jobReferences: DEMO_SURFSENSE_JOB_FIXTURES,
     operations: [],
     syncConflicts: [],
     offlineQueue: INITIAL_OFFLINE_QUEUE,
@@ -243,7 +243,7 @@ export default function App() {
   const [browserOnline, setBrowserOnline] = useState<boolean>(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
-  const [windmillHealth, setWindmillHealth] = useState<WindmillHealthStatus | null>(null);
+  const [surfsenseHealth, setSurfsenseHealth] = useState<SurfSenseHealthStatus | null>(null);
 
   // Async Chat provider state & cancellation controller
   const chatProvider = useMemo(() => new MockPreviewChatProvider(), []);
@@ -264,7 +264,7 @@ export default function App() {
     });
   }, []);
 
-  // Track browser online/offline changes explicitly without equating them with Windmill
+  // Track browser online/offline changes explicitly without equating them with SurfSense
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handleOffline = () => {
@@ -278,7 +278,7 @@ export default function App() {
       setBrowserOnline(true);
       notify(
         'info',
-        'Browser network online (non-authoritative). Windmill runtime remains NOT CONNECTED until locally validated.'
+        'Browser network online (non-authoritative). SurfSense Local runtime remains NOT CONNECTED until locally validated.'
       );
     };
     window.addEventListener('offline', handleOffline);
@@ -326,7 +326,7 @@ export default function App() {
       updatedAt: new Date().toISOString(),
       authoritativeDatabase: false,
       persistenceNotice:
-        'Browser IndexedDB/localStorage cache only. Authoritative state lives in controlled Mac Studio repositories & Windmill.',
+        'Browser IndexedDB/localStorage cache only. Authoritative state lives in controlled Mac Studio repositories & SurfSense Local.',
       integrationMode: s.integrationMode,
       connectivityProfile: s.connectivityProfile,
       selectedProjectId: projId,
@@ -681,7 +681,7 @@ export default function App() {
         kind: 'PROJECT_DRAFT_SAVE',
         label: `Created synthetic intake draft "${created.project.name}"`,
         revision: nextRev,
-        note: 'Browser-local demo intake saved; live Windmill untouched.',
+        note: 'Browser-local demo intake saved; live SurfSense Local untouched.',
       });
 
       return {
@@ -1079,12 +1079,12 @@ export default function App() {
       return false;
     }
     const now = new Date().toISOString();
-    const request: WindmillExecutionRequest = {
+    const request: SurfSenseExecutionRequest = {
       requestId: `req-${Date.now()}`,
       idempotencyKey,
       projectId: project.id,
       workflowId: project.workflowId,
-      flowPath: run?.windmillTargetPath ?? project.workflowId,
+      flowPath: run?.targetPath ?? project.workflowId,
       flowVersion: '0.4.0-proposed',
       sourceRevision: project.sourceRevision,
       operatorApproved: false,
@@ -1096,7 +1096,7 @@ export default function App() {
       projectId: project.id,
       kind: 'WORKFLOW_DISPATCH',
       label: `Staged intent: ${project.name} (${run?.currentStageId ?? 'intake'})`,
-      targetEndpoint: `http://127.0.0.1:8080/api/w/uor-offline-foundry/jobs/run/f/${project.workflowId}`,
+      targetEndpoint: `http://127.0.0.1:8000/workspaces/uor-offline-foundry/job-runs/${project.workflowId}`,
       createdAt: now,
       status: 'STAGED_LOCAL',
       revision: state.revision + 1,
@@ -1130,7 +1130,7 @@ export default function App() {
     if (!confirmed) return;
     notify(
       'error',
-      'Retry blocked (fail-closed): Windmill runtime (http://127.0.0.1:8080) is NOT CONNECTED in DEMO mode.'
+      'Retry blocked (fail-closed): SurfSense Local runtime (http://127.0.0.1:8000) is NOT CONNECTED in DEMO mode.'
     );
   };
 
@@ -1845,7 +1845,7 @@ export default function App() {
               }}
               onOpenMobileMenu={() => setMobileMenuOpen(true)}
               onOpenAdvancedSection={openAdvancedSection}
-              windmillHealth={windmillHealth}
+              surfsenseHealth={surfsenseHealth}
             />
 
             {operatorNotice && (
@@ -2023,7 +2023,7 @@ export default function App() {
             onCloseMobile={() => setMobileMenuOpen(false)}
             blockedReleaseCount={blockedReleaseCount}
             onReturnToStudio={() => setWorkspaceShell('studio')}
-            windmillHealth={windmillHealth}
+            surfsenseHealth={surfsenseHealth}
           />
 
           <div className="flex-1 flex flex-col min-w-0 min-h-screen">
@@ -2031,7 +2031,7 @@ export default function App() {
               activeSection={activeSection}
               onOpenMobileMenu={() => setMobileMenuOpen(true)}
               onOpenIntake={() => setIntakeModalOpen(true)}
-              windmillHealth={windmillHealth}
+              surfsenseHealth={surfsenseHealth}
             />
 
             <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
@@ -2119,7 +2119,7 @@ export default function App() {
               {activeSection === 'connections' && (
                 <ConnectionsView
                   connections={INITIAL_CONNECTIONS}
-                  onHealthStatusChange={setWindmillHealth}
+                  onHealthStatusChange={setSurfsenseHealth}
                 />
               )}
 

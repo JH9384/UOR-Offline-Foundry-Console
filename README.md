@@ -1,10 +1,10 @@
 # UOR Offline Foundry Console
 
 **Repository:** `https://github.com/JH9384/UOR-Offline-Foundry-Console`  
-**Target Windmill Workspace:** `uor-offline-foundry` (`http://127.0.0.1:8080`)  
+**Target SurfSense Local Backend:** `uor-offline-foundry` (`http://127.0.0.1:8000`, `MODSetter/SurfSense` `surfsense_local` v2.4.0)  
 **Workspace Modes:** `Chat | Preview | Build | Verify & Release`
 
-An offline-first, AI Studio-style engineering workspace built over five explicitly separated layers, preserving all UOR verification policies, provenance bindings, Windmill execution adapters, and fail-closed human release governance.
+An offline-first, AI Studio-style engineering workspace built over five explicitly separated layers, preserving all UOR verification policies, provenance bindings, fail-closed SurfSense Local read-only adapters, and human release governance.
 
 ---
 
@@ -12,26 +12,24 @@ An offline-first, AI Studio-style engineering workspace built over five explicit
 
 ```bash
 npm install
-npm run dev               # Start local Vite dev server (port 3000)
-npm run windmill:prepare  # Sync shared library (src/shared/) into uor_foundry.raw_app/shared/
-npm run typecheck         # Run TypeScript check across root workspace (independent of generated raw_app)
-npm run windmill:validate # Validate Windmill raw_app dependency closure & standalone tsconfig
-WINDMILL_TOKEN="<token>" npm run windmill:test # Run local read-only Windmill acceptance suite against http://127.0.0.1:8080 (uor-offline-foundry)
+npm run dev               # Start local Vite dev server (port 3000) with /api/surfsense/* proxy
+npm run typecheck         # Run TypeScript check across root workspace
+SURFSENSE_API_TOKEN="<optional-token>" npm run surfsense:test # Run local read-only SurfSense acceptance suite against http://127.0.0.1:8000
 npm run test:security     # Run Vitest + tsx security predicates & release gate regression suite
 npm run test:unit         # Run Vitest + React Testing Library project state transition & UI tests
-npm run test              # Run security, unit, and offline reliability test suites
+npm run test              # Run security, unit, SurfSense contract, and offline reliability suites
 npm run build             # Build production Vite bundle (dist/)
 npm run test:e2e          # Run headless Playwright Studio browser E2E suite
 npm run check             # Execute typecheck + test + build
 ```
 
-GitHub Actions CI (`.github/workflows/ci.yml`) runs root `typecheck` independently first (proving zero dependency on staged Windmill files), then executes `windmill:prepare`, `windmill:validate`, `test:security`, `test:unit`, `test`, `build`, installs Playwright Chromium + OS deps, and executes `test:e2e`. (`npm run windmill:test` connects to a local Windmill instance at `http://127.0.0.1:8080` and is invoked explicitly on the local host, not in cloud CI.)
+GitHub Actions CI (`.github/workflows/ci.yml`) runs root `typecheck`, `test:security`, `test:unit`, `test`, `build`, installs Playwright Chromium + OS deps, and executes `test:e2e`. (`npm run surfsense:test` connects to a local SurfSense instance at `http://127.0.0.1:8000` and is invoked explicitly on the local host, not in cloud CI.)
 
 ---
 
 ## 1b. UOR Source Review & Compliance Register
 
-The `Source Review & Compliance` panel (accessible in `Verify & Release` and the Advanced Console) tracks all **8 authoritative upstream repositories** at their exact pinned commits with explicit epistemic states (`proved | built | tested | observed | untested | blocked | refuted`), license notices, and project-specific applicability gates:
+The `Source Review & Compliance` panel (accessible in `Verify & Release` and the Advanced Console) tracks all **10 authoritative upstream repositories** at their exact pinned commits with explicit epistemic states (`proved | built | tested | observed | untested | blocked | refuted`), license notices, and project-specific applicability gates:
 
 | Source | Inspected Commit SHA | License | Integration Status | Key Constraints Preserved |
 | --- | --- | --- | --- | --- |
@@ -43,6 +41,8 @@ The `Source Review & Compliance` panel (accessible in `Verify & Release` and the
 | `afflom/UORust` | `5868afe38012d647be00ad948949b1e384b87211` | `MIT OR Apache-2.0` | `CANDIDATE` | Cargo projection (`model/routes.toml`), typed `UorustError` span refusals; Cargo build never equals Prism verification |
 | `afflom/rule30` | `e3be477fded263029479127363f7fb6a3597e7d4` | `MIT` | `REFERENCE ONLY` | Prize Problem 1 (`problem1`) & `aperiodic-compensation` remain open (`untested` / `blocked`); `{propext, Quot.sound}` only |
 | `afflom/stitch` | `1607d53dfc5a34324f8102123d166d727cc66634` | `MIT` (package.json/README; root LICENSE missing) | `REFERENCE ONLY` | Untruncated SHA-256 commitments & pure-state hashes adopted; `C1..C6` blockers preserved; P2P/relay excluded |
+| `afflom/verdant-aqm` | `14894d5ade9e6d8bb75d6be1efecaf0d27853a8d` | `Apache-2.0` | `CANDIDATE` | Phase 1 quantum engine; flags `AQ-03`..`AQ-16` drift; forbids quantum execution through SurfSense |
+| `MODSetter/SurfSense` | `5d9e1294f59d58e8f037072fff5501885380101c` | `Apache-2.0` | `CANDIDATE` | Self-hosted `surfsense_local` v2.4.0 (`http://127.0.0.1:8000`); read-only proxy; ingest/RAG/compiler/release disabled |
 
 ---
 
@@ -50,8 +50,8 @@ The `Source Review & Compliance` panel (accessible in `Verify & Release` and the
 
 1. **Studio Presentation** (`src/shared/components/`, `src/shared/components/studio/`, `src/shared/components/views/`): Conversational workspace, element-referenced live sandbox preview, simulated build stage inspector, independent verify/release panels, and Advanced Console views.
 2. **Project, Conversation & Durable Local Services** (`src/shared/services/foundryService.ts`, `src/shared/services/durableLocalStore.ts`, `src/shared/services/syncService.ts`): Project creation/templates, conversation threads, approval-gated diffs, undo/redo + named checkpoints, IndexedDB (`uor_foundry_durable_v1`) + `localStorage` (`uor_foundry_console_state_v2`) caching, and allowlisted exports.
-3. **AI & Preview Adapters** (`src/shared/adapters/chatProviderAdapter.ts`, `src/shared/adapters/artifactPreviewAdapter.ts`): Abortable chunked streaming (`MockPreviewChatProvider` in `DEMO`; `WindmillLmStudioChatProvider` fail-closed contract for `LOCAL`), plus sandboxed previews (`DEMO | DRAFT | BUILT | VERIFIED | UNAVAILABLE`).
-4. **Windmill Execution Services & Packaging** (`src/shared/adapters/windmillAdapter.ts`, `src/shared/adapters/windmillExecutionService.ts`, `uor_foundry.raw_app/`): Targets workspace `uor-offline-foundry` without hardcoded tokens or direct browser Windmill calls.
+3. **AI & Preview Adapters** (`src/shared/adapters/chatProviderAdapter.ts`, `src/shared/adapters/artifactPreviewAdapter.ts`): Abortable chunked streaming (`MockPreviewChatProvider` in `DEMO`; `SurfSenseLocalRagChatProvider` fail-closed contract for `LOCAL`), plus sandboxed previews (`DEMO | DRAFT | BUILT | VERIFIED | UNAVAILABLE`).
+4. **SurfSense Local Read-Only Adapters** (`src/shared/adapters/surfsenseAdapter.ts`, `src/shared/adapters/surfsenseCommandRegistry.ts`, `src/shared/adapters/surfsenseExecutionService.ts`, `src/shared/adapters/surfsenseLocalReadOnlyAdapter.ts`): Targets workspace `uor-offline-foundry` at `http://127.0.0.1:8000` with server-side-only `SURFSENSE_API_TOKEN`, loopback-only outbound calls, `redirect: 'error'`, and read-only `/api/surfsense/*` Vite middleware (plus non-executing `POST /api/surfsense/intake/validate`).
 5. **Independent Verification & Release Authority** (`src/shared/services/verificationAuthorityService.ts`): Versioned policy enforcement (`VERIFICATION_POLICIES`), evidence authenticity checks, digest/revision binding, and strict human `APPROVED_FOR_RELEASE` (`PRODUCTION_RELEASE`) governance.
 
 ---
@@ -74,19 +74,19 @@ The `Source Review & Compliance` panel (accessible in `Verify & Release` and the
 
 - **Fail-Closed Verification**: Simulated `PASS` suites, untrusted issuers, duplicate authorities, stale suite versions, missing mandatory policy suites, and SHA-256 digest or source revision mismatches force `NOT VERIFIED` and block release.
 - **Unambiguous Release Authorization**: `APPROVED_FOR_TEST_SIMULATION`, `PENDING`, `DEFERRED`, `BLOCKED`, `REJECTED`, and `APPROVED_FOR_QUALIFICATION` never satisfy production release. Production release requires an explicit `APPROVED_FOR_RELEASE` record with `PRODUCTION_RELEASE` scope bound to exact project ID, artifact SHA-256 digest, source revision, policy version, mandatory evidence IDs, timestamp, and authenticated human approver identity.
-- **Browser Offline vs Runtime Status**: `navigator.onLine` indicates only browser network status and never equates to Windmill (`http://127.0.0.1:8080`) or LM Studio availability.
+- **Browser Offline vs Runtime Status**: `navigator.onLine` indicates only browser network status and never equates to SurfSense Local (`http://127.0.0.1:8000`) availability.
 
 ---
 
-## 5. Windmill Packaging & Integration Boundaries
+## 5. SurfSense Local Integration Boundaries
 
-- **Option A (Vite/React + Authenticated Local Adapter)**: Uses `VITE_AUTHENTICATED_LOCAL_PROXY`; locked until endpoint and auth validation succeed.
-- **Option B (Windmill Full-Code App — `uor_foundry.raw_app/`)**: Private (`public: false`, `guests: false`), self-contained via `npm run windmill:prepare` (syncing `src/shared/` into `uor_foundry.raw_app/shared/`, independent of Vite's `src/main.tsx`) and `wmill.contract.ts`. Packaging status inside AI Studio is **`PREPARED — LOCAL VALIDATION REQUIRED`** until `wmill app dev` generates `./wmill.ts` inside your Mac Studio `uor-offline-foundry` workspace.
-- **LM Studio Advisory Boundary**: Routed exclusively through Windmill runnable `backend/local_ai_advisory.ts`; direct browser inference and privileged repository/shell actions remain disabled.
+- **Server-Side Proxy (`VITE_AUTHENTICATED_LOCAL_PROXY`)**: Vite dev middleware serves read-only `GET` routes (`/api/surfsense/health`, `/api/surfsense/workspaces`, `/api/surfsense/documents`, `/api/surfsense/jobs`, `/api/surfsense/jobs/:jobId`, `/api/surfsense/egress`) plus strictly non-executing `POST /api/surfsense/intake/validate` (`sideEffectsExecuted: false`, 64 KB limit, field allowlist, forbids script/endpoint/token overrides).
+- **Zero Browser Credentials**: `SURFSENSE_API_TOKEN` is read exclusively server-side (`process.env.SURFSENSE_API_TOKEN`) and redacted from diagnostics and logs.
+- **Read-Only Default**: Document ingestion, RAG synthesis/chat generation, compiler execution, quantum execution through SurfSense, automated triggers, and release authority all remain **disabled**.
 
 ---
 
 ## 6. Known Limitations in Browser Preview
 
 - **Direct Download & `.holo` Binary Safety**: Direct `.holo` binary, source archive, `Core-Wasm`, `HOLOVIEW`, and evidence bundle downloads remain strictly disabled unless `fileExistsOnDisk && sha256Verified && artifactState === 'VERIFIED'`. The built-in archive preflight inspector checks `HOLO\x04\0` (v4) and `UORC\x02\x01` (v5) headers (`STRUCTURAL PREFLIGHT PASS` only — never independent verification) and rejects unsupported HOLO versions and legacy JSON disguised as `.holo` (`PP3001`).
-- Full-detail engineering and Mac Studio setup documentation lives in [`docs/INTEGRATION_BOUNDARIES.md`](docs/INTEGRATION_BOUNDARIES.md) and [`docs/MAC_STUDIO_QUALIFICATION.md`](docs/MAC_STUDIO_QUALIFICATION.md).
+- Full-detail engineering and Mac Studio setup documentation lives in [`docs/INTEGRATION_BOUNDARIES.md`](docs/INTEGRATION_BOUNDARIES.md), [`docs/MAC_STUDIO_QUALIFICATION.md`](docs/MAC_STUDIO_QUALIFICATION.md), and [`docs/VERDANT_AQM_PHASE1.md`](docs/VERDANT_AQM_PHASE1.md).

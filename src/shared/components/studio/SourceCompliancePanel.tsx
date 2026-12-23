@@ -9,7 +9,7 @@ import {
   ShieldAlert,
   ShieldCheck,
 } from 'lucide-react';
-import { prepareRustWorkspaceModelContract } from '../../adapters/windmillExecutionService';
+import { prepareRustWorkspaceModelContract } from '../../adapters/surfsenseExecutionService';
 import { evaluateProjectOfflineClosure } from '../../services/holoArchiveValidator';
 import { sourceComplianceService } from '../../services/sourceComplianceService';
 import {
@@ -298,16 +298,16 @@ export const SourceCompliancePanel: React.FC<SourceCompliancePanelProps> = ({
           </div>
         </div>
 
-        {/* Future Windmill UORust Adapter Contract when applicable */}
+        {/* Future SurfSense UORust Adapter Contract when applicable */}
         {uorustContract && (
           <div
             className="p-4 bg-[#0B1220] border border-sky-500/35 rounded-md space-y-2 text-xs"
-            data-testid="uorust-windmill-contract"
+            data-testid="uorust-surfsense-contract"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-medium text-sky-200">
                 <FileCode2 className="w-4 h-4 text-sky-400" aria-hidden="true" />
-                <span>Windmill UORust Modeling Contract (Fail-Closed)</span>
+                <span>SurfSense UORust Modeling Contract (Fail-Closed)</span>
               </div>
               <StatusTag value="NOT CONNECTED" />
             </div>
@@ -350,7 +350,7 @@ export const SourceCompliancePanel: React.FC<SourceCompliancePanelProps> = ({
               UOR Source Review &amp; Compliance Register
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Commit-pinned inspection of all 9 authoritative UOR / Prism / Hologram / Verdant repositories preserving exact claim states, licenses, and open blockers.
+              Commit-pinned inspection of all {reviewedSources.length} authoritative UOR / Prism / Hologram / Verdant / SurfSense repositories preserving exact claim states, licenses, and open blockers.
             </p>
           </div>
 
@@ -367,11 +367,14 @@ export const SourceCompliancePanel: React.FC<SourceCompliancePanelProps> = ({
                 { id: 'stitch', label: 'stitch' },
                 { id: 'uorust', label: 'UORust' },
                 { id: 'verdant-aqm', label: 'verdant-aqm' },
+                { id: 'surfsense', label: 'SurfSense' },
               ] as const
             ).map((opt) => (
               <button
                 key={opt.id}
                 type="button"
+                data-testid={`source-filter-${opt.id}`}
+                data-source-count={opt.id === 'all' ? reviewedSources.length : undefined}
                 onClick={() => setSourceFilter(opt.id)}
                 className={`px-2.5 py-1 text-[11px] font-mono rounded transition-colors ${
                   sourceFilter === opt.id

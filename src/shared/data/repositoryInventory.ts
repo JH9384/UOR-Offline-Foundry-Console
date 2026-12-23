@@ -31,7 +31,7 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
     ],
     missingOrUnclear: [
       'Proposed directories docs/architecture/, docs/engineering-captures/, and workflows/ are listed in README.md as planned areas but do not yet exist in the repository.',
-      'No executable Windmill flow YAML/JSON or controller runtime code is committed.',
+      'No executable local workflow YAML/JSON or controller runtime code is committed.',
     ],
     consoleIntegrationPoints: [
       'Overview & Projects: Intake fields, product family taxonomy, fail-closed release blockers.',
@@ -71,7 +71,7 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
     ],
     missingOrUnclear: [
       'RELEASE-STATUS.md explicitly states Foundry reachable modeled services, mailbox enrollment/recovery, peer interoperability, and full user-journey acceptance remain open.',
-      'Live HTTP/Windmill orchestration wrapper for PrismPM CLI is not defined in this repo.',
+      'Live HTTP orchestration wrapper for PrismPM CLI is not defined in this repo.',
     ],
     consoleIntegrationPoints: [
       'Engineering Workflows: Build, Test, Verify, and Package stages aligned with PrismPM check/build/verify.',
@@ -107,7 +107,7 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
       'Byte-reproducibility check across distinct build directories (check-reproducibility) and golden tree comparison (check-golden).',
     ],
     missingOrUnclear: [
-      'No built-in HTTP daemon or Windmill connector; requires CLI invocation or lexlean-mcp gateway.',
+      'No built-in HTTP daemon; requires CLI invocation or lexlean-mcp gateway.',
     ],
     consoleIntegrationPoints: [
       'Verification & Evidence: Independent LexLean verification suite representation with explicit axiom/toolchain identity.',
@@ -145,7 +145,7 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
       'EFFECTS.md & README.md note that verify.start / verify.control live host execution (#11, #17) and upstream PrismPM#216 / MCP#14 closures remain open.',
     ],
     consoleIntegrationPoints: [
-      'System Connections & Windmill Adapter: Typed E1..E10 effect registry and future Windmill MCP resource tool invocation (/mcp_call_tool/{path}).',
+      'System Connections & Local Runtime Adapter: Typed E1..E10 effect registry documented for local MCP integration.',
       'AI Assistance: Grounded rule that LLM outputs cannot invent meaning or bypass signed LexLean attestations.',
     ],
   },
@@ -193,7 +193,7 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
     existingTemplatesOrWorkflows: ['.github/workflows/ci.yml, release.yml; cargo-uor CLI subcommand (explain_iri).'],
     dependencies: ['Rust workspace (spec/, codegen/, foundation/, conformance/, clients/).'],
     verificationMechanisms: ['cargo run --bin uor-conformance, cargo clippy -- -D warnings, cargo test.'],
-    missingOrUnclear: ['Pure ontology & codegen workspace; does not define product lifecycle workflows or Windmill jobs.'],
+    missingOrUnclear: ['Pure ontology & codegen workspace; does not define product lifecycle workflows or local runtime jobs.'],
     consoleIntegrationPoints: [
       'Projects & Artifacts: Content-addressed object identity conventions and canonical ontology terminology.',
     ],
@@ -226,32 +226,32 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
     ],
   },
   {
-    id: 'windmill',
-    name: 'Windmill',
-    owner: 'windmill-labs',
-    canonicalUrl: 'https://github.com/windmill-labs/windmill',
-    role: 'Self-Hosted Workflow, Script, Resource, Approval & App Runtime (Future Target)',
+    id: 'surfsense',
+    name: 'SurfSense',
+    owner: 'MODSetter',
+    canonicalUrl: 'https://github.com/MODSetter/SurfSense',
+    role: 'Local-First Knowledge, Workspace, Document & Air-Gapped Egress Backend (surfsense_local v2.4.0)',
     epistemicCondition: 'DOCUMENTED',
     accessVerified: true,
     observedCapabilities: [
-      'Open-source self-hostable workflow orchestrator executing scripts (Rust, TypeScript, Python, Bash, Go, SQL) and DAG flows.',
-      'Provides workspace-scoped REST APIs for job execution, progress polling, resource management, MCP tool invocation, and approvals.',
+      'Apache-2.0 self-hostable local desktop backend (surfsense_local v2.4.0) running FastAPI + SQLite + Huey queue on http://127.0.0.1:8000.',
+      'Provides read-only workspace discovery, document inventory, background job-run inspection, Docling ingestion, hybrid BM25 + vector retrieval, and /egress policy controls.',
     ],
     documentedInterfaces: [
-      'Jobs API (backend/windmill-api/src/jobs.rs): /api/w/{workspace}/jobs/run/f/{path}, /api/w/{workspace}/jobs/run/p/{path}, /api/w/{workspace}/jobs/run_progress/{id}.',
-      'Resources & MCP API (resources.rs): /api/w/{workspace}/resources/mcp_tools/{path}, /api/w/{workspace}/resources/mcp_call_tool/{path}.',
-      'Approvals & Governance (approvals.rs): suspension/approval endpoints for human-in-the-loop flow steps.',
+      'Workspaces & Documents: GET /health, GET /workspaces, GET /workspaces/{workspace_id}/documents, GET /workspaces/{workspace_id}/documents/{document_id}.',
+      'Job Runs & Packs: GET /workspaces/{workspace_id}/job-runs, GET /workspaces/{workspace_id}/job-runs/{artifact_id}, GET /job-packs.',
+      'Air-Gapped Egress Control: GET /egress.',
     ],
-    existingTemplatesOrWorkflows: ['Flows, scripts, raw_apps, and approval suspend-resume primitives in Windmill core.'],
-    dependencies: ['PostgreSQL, Rust backend/worker, self-hosted Mac Studio target at http://127.0.0.1:8080 (workspace: uor-offline-foundry).'],
-    verificationMechanisms: ['Backend API contract tests and job execution audit logs in Windmill.'],
+    existingTemplatesOrWorkflows: ['surfsense_local desktop sidecar & Docker Compose + Caddy deployment stack.'],
+    dependencies: ['Python FastAPI (uvicorn), SQLite (surfsense.db), Huey (huey.db), loopback target http://127.0.0.1:8000 (workspace: uor-offline-foundry).'],
+    verificationMechanisms: ['FastAPI router contract verification and loopback read-only acceptance test (npm run surfsense:test).'],
     missingOrUnclear: [
-      'Actual flows/scripts deployed inside the operator Mac Studio workspace "uor-offline-foundry" are local and uninspected.',
-      'LM Studio bridge script inside Windmill is PROPOSED and NOT CONNECTED in this preview.',
+      'Live loopback SurfSense daemon is not running inside this cloud preview.',
+      'Document ingestion and RAG chat synthesis remain intentionally disabled in read-only mode.',
     ],
     consoleIntegrationPoints: [
-      'Application Services -> Windmill Adapter: Typed target contracts ready for future http://127.0.0.1:8080 wiring.',
-      'System Connections: Shows Windmill & LM Studio as NOT CONNECTED with exact target workspace metadata.',
+      'Application Services -> SurfSense Adapter: Typed read-only /api/surfsense/* proxy routes targeting http://127.0.0.1:8000.',
+      'System Connections & Job Registry: Displays SurfSense health, workspace/document/egress read-only inspection, and explicit NOT CONNECTED / UNAVAILABLE state.',
     ],
   },
   {
@@ -301,7 +301,7 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
     verificationMechanisms: ['leanchecker replay + scripts/check_no_choice.py axiom audit + bin/r30 api check.'],
     missingOrUnclear: [
       'Wolfram Rule 30 Prize Problem 1 (problem1) and aperiodic-compensation remain open and unproved.',
-      'No live Windmill research execution runner is connected.',
+      'No live formal research execution runner is connected.',
     ],
     consoleIntegrationPoints: [
       'Formal Research Project template frontier & open-claim separation.',
@@ -313,7 +313,7 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
     name: 'prism-devrel',
     owner: 'afflom',
     canonicalUrl: 'https://github.com/afflom/prism-devrel',
-    role: 'Source-Pinned Prism Product Generator & Diataxis Catalog Reference (Commit 5f2ebfcec2bb6816c5bec6e6a17bbfdb6bab76a5)',
+    role: 'Source-Pinned Prism Product Generator & Diataxis Catalog Reference (Commit 8af99e96f6bd9f5865721171e582d8df6ad53166)',
     epistemicCondition: 'DOCUMENTED',
     accessVerified: true,
     observedCapabilities: [
@@ -367,7 +367,7 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
     name: 'UORust',
     owner: 'afflom',
     canonicalUrl: 'https://github.com/afflom/UORust',
-    role: 'Existing Rust Workspace -> Prism/LexLean Model Translator & Certified Lifting Reference (Commit 2a2b674f15cd1d7bc638d4c52d0606ad135f3098)',
+    role: 'Existing Rust Workspace -> Prism/LexLean Model Translator & Certified Lifting Reference (Commit 5868afe38012d647be00ad948949b1e384b87211)',
     epistemicCondition: 'DOCUMENTED',
     accessVerified: true,
     observedCapabilities: [
@@ -377,17 +377,17 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
     ],
     documentedInterfaces: [
       'model/routes.toml, crates/certified/manifest.toml, CONFORMANCE.md (UE-01..UE-16, R1..R6)',
-      'CLI: cargo test --workspace && just vv (target Windmill contract: f/uor_foundry/uorust_model_workspace)',
+      'CLI: cargo test --workspace && just vv (target workflow contract: uor_foundry/uorust_model_workspace)',
     ],
     existingTemplatesOrWorkflows: ['crates/conformance BDD/ratchet suites & just vv against thermostat / mir-path / advised fixtures.'],
     dependencies: ['Rust >= 1.89, Cargo offline lock, lexlean, prismpm, just.'],
     verificationMechanisms: ['uorust certify sync kernel check, crates/conformance BDD suite, just vv.'],
     missingOrUnclear: [
       'Arbitrary Rust build.rs or proc-macro execution is blocked inside browser preview for safety.',
-      'Live Windmill runner f/uor_foundry/uorust_model_workspace is an unregistered proposal (NOT CONNECTED).',
+      'Live UORust workflow runner uor_foundry/uorust_model_workspace is an unregistered proposal (NOT CONNECTED).',
     ],
     consoleIntegrationPoints: [
-      'Existing Rust Project Modeling template and future Windmill UORust adapter contract.',
+      'Existing Rust Project Modeling template and future offline UORust adapter contract.',
       'Source Review & Compliance register (status: CANDIDATE).',
     ],
   },
@@ -419,7 +419,7 @@ export const REPOSITORY_INVENTORY: RepositoryReferenceRecord[] = [
     ],
     missingOrUnclear: [
       '14 capability IDs (AQ-03..AQ-16) exhibit ID-description collisions, #vdnt= vs #uorc= wire-tag drift, or acceptance-vector omissions across model/ids.toml, CONFORMANCE.md, docs/index.md, and model/measures.toml (explicitly flagged in UOR Foundry Phase 1).',
-      'Quantum execution through Windmill is strictly disabled in Phase 1 (read-only boundary only).',
+      'Quantum execution through SurfSense is strictly disabled in Phase 1 (read-only boundary only).',
     ],
     consoleIntegrationPoints: [
       'UOR × Verdant AQM Phase 1 Program Dashboard (Researcher View & Program Manager View).',

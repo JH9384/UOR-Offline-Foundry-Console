@@ -111,7 +111,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
       ]
     : [
         'Rename the primary action button to "Run Local Check"',
-        'Check Windmill workflow status for this project',
+        'Check SurfSense job status for this project',
         'Explain what blocks release for this project',
       ];
 
@@ -123,7 +123,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
   const providerLabel =
     providerKind === 'MOCK_PREVIEW_PROVIDER'
       ? 'Mock Chat Provider (Browser Sandbox)'
-      : 'LM Studio via Windmill Runnable';
+      : 'SurfSense Local RAG (Read-Only)';
 
   return (
     <section className="flex flex-col h-full min-h-[540px] bg-[#0F1520] border border-slate-800/80 rounded-lg overflow-hidden">
@@ -134,7 +134,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             {thread?.title ?? project.name}
           </div>
           <div className="text-[11px] text-slate-500 truncate">
-            {providerLabel} · Future target: LM Studio via Windmill
+            {providerLabel} · Future target: SurfSense Local RAG Synthesis
           </div>
         </div>
         <div className="flex items-center gap-2.5 shrink-0">
@@ -267,8 +267,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
                     <span>
                       {isUser
                         ? 'Operator'
-                        : msg.providerKind === 'WINDMILL_LM_STUDIO_RUNNABLE'
-                          ? 'LM Studio (Windmill)'
+                        : msg.providerKind === 'SURFSENSE_LOCAL_RAG_PROVIDER'
+                          ? 'SurfSense Local RAG'
                           : 'Foundry Assistant (DEMO Mock)'}
                     </span>
                     <div className="flex items-center gap-2">

@@ -11,7 +11,7 @@ import {
   WorkflowRun,
 } from '../../types/foundry';
 import { StatusTag } from '../StatusTag';
-import { WindmillExecutionService } from '../../adapters/windmillExecutionService';
+import { SurfSenseExecutionService } from '../../adapters/surfsenseExecutionService';
 import { JobRegistryPanel } from '../studio/JobRegistryPanel';
 
 interface OverviewViewProps {
@@ -24,7 +24,7 @@ interface OverviewViewProps {
   onNavigate: (section: NavigationSectionId) => void;
   onSelectProject: (projectId: string) => void;
   onOpenIntake: () => void;
-  windmillService?: WindmillExecutionService;
+  surfsenseService?: SurfSenseExecutionService;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
@@ -37,7 +37,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   onNavigate,
   onSelectProject,
   onOpenIntake,
-  windmillService,
+  surfsenseService,
 }) => {
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
@@ -54,7 +54,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
       schema: 'uor.foundry.activity-audit-log.v1',
       exportKind: 'CONSOLE_ACTIVITY_AUDIT_EXPORT',
       workspace: 'uor-offline-foundry',
-      targetRuntime: 'http://127.0.0.1:8080 (NOT CONNECTED)',
+      targetRuntime: 'http://127.0.0.1:8000 (NOT CONNECTED)',
       exportedAt,
       eventCount: activity.length,
       notice:
@@ -87,12 +87,12 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
             <span className="font-medium text-slate-200">UOR Foundry Sovereign Control Surface</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono">Target: http://127.0.0.1:8080</span>
+            <span className="font-mono">Target: http://127.0.0.1:8000</span>
             <span aria-hidden="true">·</span>
             <span className="font-mono">Workspace: uor-offline-foundry</span>
           </div>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Operating in browser-local simulation mode. Independent engineering systems (LexLean, PrismPM, Forge Kernel, Hologram Forge Application Core) and Windmill/LM Studio integrations remain <span className="font-mono text-rose-300">NOT CONNECTED</span>.
+            Operating in browser-local simulation mode. Independent engineering systems (LexLean, PrismPM, Forge Kernel, Hologram Forge Application Core) and SurfSense Local integrations remain <span className="font-mono text-rose-300">NOT CONNECTED</span>.
           </p>
         </div>
         <div className="flex items-center gap-3 shrink-0">
@@ -277,8 +277,8 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
         </section>
       </div>
 
-      {/* Recent Windmill Job Registry Panel */}
-      <JobRegistryPanel windmillService={windmillService} />
+      {/* Recent SurfSense Job Registry Panel */}
+      <JobRegistryPanel surfsenseService={surfsenseService} />
 
       {/* Integration Snapshot & Recent Activity */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">

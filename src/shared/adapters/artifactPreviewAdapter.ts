@@ -88,7 +88,7 @@ export class FoundryArtifactPreviewAdapter implements ArtifactPreviewAdapter {
     const originLabel =
       mode === 'DEMO'
         ? 'Browser Sandbox · Simulated Demo Fixture'
-        : 'Local Windmill Artifact Store (NOT CONNECTED)';
+        : 'Local SurfSense Document Store (NOT CONNECTED)';
 
     if (kind === 'ui-build') {
       return {

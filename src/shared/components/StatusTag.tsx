@@ -23,7 +23,7 @@ import {
   ProjectLifecycleStatus,
   StageRunStatus,
   VerificationStatus,
-  WindmillJobState,
+  SurfSenseJobState,
 } from '../types/foundry';
 
 type StatusValue =
@@ -38,7 +38,7 @@ type StatusValue =
   | HoloArchiveValidationStatus
   | IntegrationMode
   | ArtifactPreviewStatus
-  | WindmillJobState
+  | SurfSenseJobState
   | DraftProposalStatus
   | AuthoritativeEvidenceLifecycleState
   | 'CANDIDATE'

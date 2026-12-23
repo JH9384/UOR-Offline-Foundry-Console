@@ -19,11 +19,11 @@ import {
   SanitizedAirGappedProject,
   SyncConflictRecord,
   VerificationSuiteRecord,
-  WindmillExecutionRequest,
-  WindmillJobRecord,
+  SurfSenseExecutionRequest,
+  SurfSenseJobRecord,
   WorkflowRun,
   WorkspaceBackupBundle,
-} from '../types/foundry';
+} from '../types/foundry.ts';
 
 export const LEGACY_V1_STORAGE_KEY = 'uor_foundry_console_state_v1';
 export const LEGACY_STORAGE_KEY = 'uor_foundry_console_state_v2';
@@ -52,8 +52,8 @@ export interface DurableWorkspaceSnapshot {
   previews: Record<string, PreviewConfigState>;
   draftHistory?: DraftHistoryEntry[];
   checkpoints?: ProjectCheckpoint[];
-  workflowRequests: WindmillExecutionRequest[];
-  jobReferences: WindmillJobRecord[];
+  workflowRequests: SurfSenseExecutionRequest[];
+  jobReferences: SurfSenseJobRecord[];
   operations: DurableOperation[];
   syncConflicts: SyncConflictRecord[];
   offlineQueue: OfflineQueueItem[];
@@ -746,10 +746,10 @@ export function migrateWorkspaceSnapshot(raw: unknown): {
     ...(draftHistory ? { draftHistory } : {}),
     ...(checkpoints ? { checkpoints } : {}),
     ...(Array.isArray(record.workflowRequests)
-      ? { workflowRequests: record.workflowRequests as WindmillExecutionRequest[] }
+      ? { workflowRequests: record.workflowRequests as SurfSenseExecutionRequest[] }
       : {}),
     ...(Array.isArray(record.jobReferences)
-      ? { jobReferences: record.jobReferences as WindmillJobRecord[] }
+      ? { jobReferences: record.jobReferences as SurfSenseJobRecord[] }
       : {}),
     ...(operations ? { operations } : {}),
     ...(Array.isArray(record.syncConflicts)

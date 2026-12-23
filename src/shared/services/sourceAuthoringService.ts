@@ -1,14 +1,14 @@
-import { computeSha256Hex, evaluateProjectOfflineClosure } from './holoArchiveValidator';
-import { scrubSensitiveExportText } from './durableLocalStore';
+import { computeSha256Hex, evaluateProjectOfflineClosure } from './holoArchiveValidator.ts';
+import { scrubSensitiveExportText } from './durableLocalStore.ts';
 import {
-  ALLOWED_WINDMILL_WORKSPACE,
+  ALLOWED_LOCAL_WORKSPACE,
   buildValidatedCommandArgv,
   CANONICAL_COMMAND_BY_ID,
-} from '../adapters/windmillCommandRegistry';
+} from '../adapters/surfsenseCommandRegistry.ts';
 import {
   CANONICAL_TOOLCHAIN_PIN_MAP,
   HISTORICAL_INVALID_PINS,
-} from '../data/toolchainPinManifest';
+} from '../data/toolchainPinManifest.ts';
 import {
   AiSourceProposal,
   AuthoringFileKind,
@@ -24,7 +24,7 @@ import {
   ProjectRecord,
   SourceFileCheckpoint,
   SourcePackageDestination,
-} from '../types/foundry';
+} from '../types/foundry.ts';
 
 export const SOURCE_PACKAGE_SCHEMA = 'uor.foundry.source-package.v1' as const;
 
@@ -512,7 +512,8 @@ pub fn compute(a: i64, b: i64) -> i64 {
             schema: 'uorust/refusal-policy/1',
             enforcedRefusalCodes: ['UNSUPPORTED_RUST_ITEM', 'AMBIGUOUS_ROUTE', 'UNKNOWN_FACT'],
             cargoEquatesToPrismVerification: false,
-            targetWindmillFlow: 'f/uor_foundry/uorust_model_workspace',
+            targetWorkspace: 'uor-offline-foundry',
+            targetFlowId: 'f/uor_foundry/uorust_model_workspace',
           },
           null,
           2
@@ -1083,7 +1084,7 @@ function canonicalPackageManifestBody(
     createdAt: manifest.createdAt,
     exportedBy: manifest.exportedBy,
     targetDestination: manifest.targetDestination,
-    targetWindmillWorkspace: manifest.targetWindmillWorkspace,
+    targetWorkspace: manifest.targetWorkspace,
     reviewConfirmed: manifest.reviewConfirmed,
     reviewSummary: manifest.reviewSummary,
     reviewStatus: manifest.reviewStatus,
@@ -1165,7 +1166,7 @@ export async function buildSourcePackageManifest(params: {
     createdAt,
     exportedBy: scrubSensitiveExportText(params.exportedBy ?? 'Foundry Operator', 64),
     targetDestination: params.targetDestination,
-    targetWindmillWorkspace: 'uor-offline-foundry',
+    targetWorkspace: 'uor-offline-foundry',
     reviewConfirmed: true,
     reviewSummary:
       scrubSensitiveExportText(params.reviewSummary, 200) ||
@@ -1286,7 +1287,7 @@ export async function parseAndVerifySourcePackage(rawJson: string): Promise<
     createdAt: String(obj.createdAt ?? ''),
     exportedBy: String(obj.exportedBy ?? ''),
     targetDestination: (obj.targetDestination as SourcePackageDestination) ?? 'MAC_STUDIO_UOR_OFFLINE_FOUNDRY',
-    targetWindmillWorkspace: 'uor-offline-foundry',
+    targetWorkspace: 'uor-offline-foundry',
     reviewConfirmed: true,
     reviewSummary: String(obj.reviewSummary ?? ''),
     reviewStatus: obj.reviewStatus ?? 'OPERATOR_REVIEWED_FOR_HANDOFF',
@@ -1454,7 +1455,7 @@ export interface SourcePackageRuntimeHandoffValidationResult {
 
 /**
  * Phase B.1 & B.2: Validates a `uor.foundry.source-package.v1` manifest for runtime handoff
- * to Windmill workspace `uor-offline-foundry`.
+ * to local SurfSense workspace `uor-offline-foundry`.
  * Enforces schema, file identities, per-file and top-level SHA-256 digests, path safety,
  * operator review confirmation, lockfile closure, and pinned toolchain compatibility.
  */
@@ -1463,13 +1464,13 @@ export async function validateSourcePackageForRuntimeHandoff(params: {
   expectedProject?: ProjectRecord;
   expectedWorkspace?: string;
 }): Promise<SourcePackageRuntimeHandoffValidationResult> {
-  const targetWs = (params.expectedWorkspace ?? ALLOWED_WINDMILL_WORKSPACE).trim();
-  if (targetWs !== ALLOWED_WINDMILL_WORKSPACE) {
+  const targetWs = (params.expectedWorkspace ?? ALLOWED_LOCAL_WORKSPACE).trim();
+  if (targetWs !== ALLOWED_LOCAL_WORKSPACE) {
     return {
       valid: false,
       failureCode: 'WORKSPACE_MISMATCH',
       errors: [
-        `Refused runtime handoff to unauthorized workspace "${targetWs}". Only "${ALLOWED_WINDMILL_WORKSPACE}" is permitted.`,
+        `Refused runtime handoff to unauthorized workspace "${targetWs}". Only "${ALLOWED_LOCAL_WORKSPACE}" is permitted.`,
       ],
       verifiedFileCount: 0,
       verifiedFileHashes: {},
@@ -1483,20 +1484,20 @@ export async function validateSourcePackageForRuntimeHandoff(params: {
       ? params.rawOrManifest
       : JSON.stringify(params.rawOrManifest);
 
-  // Explicit pre-check on raw object for targetWindmillWorkspace tampering before canonical digest check
+  // Explicit pre-check on raw object for targetWorkspace tampering before canonical digest check
   try {
     const rawParsed = JSON.parse(rawJson) as Record<string, unknown>;
     if (
       rawParsed &&
       typeof rawParsed === 'object' &&
-      rawParsed.targetWindmillWorkspace !== undefined &&
-      rawParsed.targetWindmillWorkspace !== ALLOWED_WINDMILL_WORKSPACE
+      rawParsed.targetWorkspace !== undefined &&
+      rawParsed.targetWorkspace !== ALLOWED_LOCAL_WORKSPACE
     ) {
       return {
         valid: false,
         failureCode: 'WORKSPACE_MISMATCH',
         errors: [
-          `Source package targetWindmillWorkspace "${String(rawParsed.targetWindmillWorkspace)}" does not match "${ALLOWED_WINDMILL_WORKSPACE}".`,
+          `Source package targetWorkspace "${String(rawParsed.targetWorkspace)}" does not match "${ALLOWED_LOCAL_WORKSPACE}".`,
         ],
         verifiedFileCount: 0,
         verifiedFileHashes: {},
@@ -1605,8 +1606,8 @@ export async function validateSourcePackageForRuntimeHandoff(params: {
 export interface CalculatorRuntimeHandoffStagePreview {
   stageContractName: 'INTAKE' | 'SPECIFY' | 'LOCK' | 'CHECK';
   commandId: 'prism_intake_validate' | 'prism_specify_validate' | 'prism_lock_check' | 'prismpm_check';
-  windmillFlowPath: string;
-  windmillRunnable: string;
+  flowPath: string;
+  runnablePath: string;
   validatedArgv: string[];
   readOnlyValidationStage: true;
   establishesVerification: false;
@@ -1620,7 +1621,7 @@ export interface CalculatorRuntimeHandoffPreview {
   projectName: string;
   projectRelativePath: string;
   sourceRevision: string;
-  targetWindmillWorkspace: 'uor-offline-foundry';
+  targetWorkspace: 'uor-offline-foundry';
   verifiedFileCount: number;
   lockfileRefs: string[];
   requiredToolchain: string[];
@@ -1635,7 +1636,7 @@ export interface CalculatorRuntimeHandoffPreview {
 
 /**
  * Phase B.3 & B.4: Builds an explicit handoff preview for the Calculator (or active Prism)
- * project binding `uor.foundry.source-package.v1` to the canonical Windmill intake and
+ * project binding `uor.foundry.source-package.v1` to the canonical intake and
  * read-only validation stages (`INTAKE`, `SPECIFY`, `LOCK`, `CHECK`).
  */
 export function buildCalculatorRuntimeHandoffPreview(params: {
@@ -1660,8 +1661,8 @@ export function buildCalculatorRuntimeHandoffPreview(params: {
       return {
         stageContractName: entry.stageContractName as CalculatorRuntimeHandoffStagePreview['stageContractName'],
         commandId,
-        windmillFlowPath: entry.windmillFlowPath,
-        windmillRunnable: entry.windmillRunnable,
+        flowPath: entry.flowPath,
+        runnablePath: entry.runnablePath,
         validatedArgv: buildValidatedCommandArgv(entry, relPath),
         readOnlyValidationStage: true,
         establishesVerification: false,
@@ -1677,7 +1678,7 @@ export function buildCalculatorRuntimeHandoffPreview(params: {
     projectName: params.project.name,
     projectRelativePath: relPath,
     sourceRevision: params.manifest.sourceRevision,
-    targetWindmillWorkspace: ALLOWED_WINDMILL_WORKSPACE,
+    targetWorkspace: ALLOWED_LOCAL_WORKSPACE,
     verifiedFileCount: params.manifest.files.length,
     lockfileRefs: [...params.manifest.lockfileRefs],
     requiredToolchain: [...params.manifest.requiredToolchain],

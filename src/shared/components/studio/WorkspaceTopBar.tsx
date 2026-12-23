@@ -13,7 +13,7 @@ import {
   Upload,
   WifiOff,
 } from 'lucide-react';
-import { evaluateWindmillReadOnlyConnectivity } from '../../adapters/windmillExecutionService';
+import { evaluateSurfSenseReadOnlyConnectivity } from '../../adapters/surfsenseExecutionService';
 import { DurableStorageDiagnostics } from '../../services/durableLocalStore';
 import { foundrySyncService } from '../../services/syncService';
 import {
@@ -24,7 +24,7 @@ import {
   NavigationSectionId,
   OfflineQueueItem,
   ProjectRecord,
-  WindmillHealthStatus,
+  SurfSenseHealthStatus,
   WorkspaceMode,
 } from '../../types/foundry';
 import { StatusTag } from '../StatusTag';
@@ -49,7 +49,7 @@ interface WorkspaceTopBarProps {
   onOpenQuickSwitcher: () => void;
   onOpenMobileMenu: () => void;
   onOpenAdvancedSection: (section: NavigationSectionId) => void;
-  windmillHealth?: WindmillHealthStatus | null;
+  surfsenseHealth?: SurfSenseHealthStatus | null;
 }
 
 const MODES: Array<{ id: WorkspaceMode; label: string; shortcut: string }> = [
@@ -90,7 +90,7 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
   onOpenQuickSwitcher,
   onOpenMobileMenu,
   onOpenAdvancedSection,
-  windmillHealth,
+  surfsenseHealth,
 }) => {
   const [runtimeOpen, setRuntimeOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
@@ -101,12 +101,12 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
   const [pendingRetryId, setPendingRetryId] = useState<string | null>(null);
   const restoreInputRef = useRef<HTMLInputElement | null>(null);
 
-  const windmillConnectivity = evaluateWindmillReadOnlyConnectivity(windmillHealth);
+  const surfsenseConnectivity = evaluateSurfSenseReadOnlyConnectivity(surfsenseHealth);
 
   const policy = foundrySyncService.evaluateConnectivityPolicy({
     profile: connectivityProfile,
-    integrationMode: windmillConnectivity.isReadOnlyConnected ? 'LOCAL' : integrationMode,
-    localWindmillValidated: windmillConnectivity.isReadOnlyConnected,
+    integrationMode: surfsenseConnectivity.isReadOnlyConnected ? 'LOCAL' : integrationMode,
+    localSurfSenseValidated: surfsenseConnectivity.isReadOnlyConnected,
     onlineAuthValidated: false,
   });
 
@@ -248,7 +248,7 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
           <span className="hidden sm:inline" data-testid="runtime-boundary-button-label">
             {connectivityProfile === 'AIR_GAPPED_TRANSFER'
               ? 'Air-Gapped'
-              : windmillConnectivity.isReadOnlyConnected
+              : surfsenseConnectivity.isReadOnlyConnected
                 ? 'Local Read-Only'
                 : browserOnline
                   ? 'Runtime Offline'
@@ -282,32 +282,32 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
 
             <dl className="space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">Windmill (uor-offline-foundry)</dt>
+                <dt className="text-slate-400">SurfSense (uor-offline-foundry)</dt>
                 <dd
-                  data-testid="runtime-boundary-windmill-status"
+                  data-testid="runtime-boundary-surfsense-status"
                   className={`font-mono ${
-                    windmillConnectivity.isReadOnlyConnected ? 'text-emerald-300' : 'text-rose-300'
+                    surfsenseConnectivity.isReadOnlyConnected ? 'text-emerald-300' : 'text-rose-300'
                   }`}
                 >
-                  {windmillConnectivity.readOnlyConnectivityStatus}
+                  {surfsenseConnectivity.readOnlyConnectivityStatus}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">Workflow Dispatch / Compiler</dt>
+                <dt className="text-slate-400">Document Ingest / RAG</dt>
                 <dd
-                  data-testid="runtime-boundary-dispatch-status"
+                  data-testid="runtime-boundary-ingest-status"
                   className="font-mono text-amber-300"
                 >
-                  {windmillConnectivity.workflowDispatchStatus}
+                  {surfsenseConnectivity.documentIngestStatus}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-slate-400">LM Studio (via Windmill)</dt>
+                <dt className="text-slate-400">Compiler Execution</dt>
                 <dd
-                  data-testid="runtime-boundary-lmstudio-status"
+                  data-testid="runtime-boundary-compiler-status"
                   className="font-mono text-rose-300"
                 >
-                  {windmillConnectivity.lmStudioStatus}
+                  {surfsenseConnectivity.compilerExecutionStatus}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
@@ -316,7 +316,7 @@ export const WorkspaceTopBar: React.FC<WorkspaceTopBarProps> = ({
                   data-testid="runtime-boundary-release-status"
                   className="font-mono text-amber-300"
                 >
-                  {windmillConnectivity.releaseAuthorityStatus}
+                  {surfsenseConnectivity.releaseAuthorityStatus}
                 </dd>
               </div>
               <div className="flex items-center justify-between gap-2">
