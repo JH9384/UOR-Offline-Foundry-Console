@@ -41,8 +41,8 @@ test.describe('Phase 2 Research & Instruments Browser Acceptance Suite', () => {
     const monitors = attachStrictOfflineMonitors(page);
     await page.goto('/');
 
-    // Enter Operator Console (where Research & Instruments navigation group lives)
-    await page.getByRole('button', { name: /Advanced Console|Operator Console/i }).first().click();
+    // Enter Advanced Workspace (Operator Console where Research & Instruments navigation group lives)
+    await page.getByRole('button', { name: 'Advanced Workspace' }).first().click();
 
     // 1. Capability Explorer
     await page.getByRole('button', { name: 'Capability Explorer' }).click();
@@ -50,15 +50,15 @@ test.describe('Phase 2 Research & Instruments Browser Acceptance Suite', () => {
     await expect(page.getByText(/flagged discrepancies/i)).toBeVisible();
     await expect(page.getByText(/false \(BLOCKED\)/i).first()).toBeVisible();
 
-    // 2. Experiment Studio — fail-closed authorization & non-destructive BLOCKED
+    // 2. Experiment Studio — fail-closed authorization & lifecycle-jump refusal
     await page.getByRole('button', { name: 'Experiment Studio' }).click();
     await expect(page.getByTestId('experiment-studio-view')).toBeVisible();
     await page.getByRole('button', { name: /Attempt EXECUTED/i }).click();
-    await expect(page.getByText(/REFUSED/i)).toBeVisible();
+    await expect(page.getByText(/REFUSED \(INVALID_LIFECYCLE_JUMP\)/i)).toBeVisible();
     await page.getByRole('button', { name: /Attempt REPRODUCED \(Boolean Only\)/i }).click();
-    await expect(page.getByText(/REPRODUCTION_REQUIRES_CLEAN_ROOM_REPLAY/i)).toBeVisible();
+    await expect(page.getByText(/REFUSED \(INVALID_LIFECYCLE_JUMP\)/i)).toBeVisible();
     await page.getByRole('button', { name: /Attempt QUALIFIED \(Demo Fixture\)/i }).click();
-    await expect(page.getByText(/DEMO_FIXTURE_CANNOT_QUALIFY/i)).toBeVisible();
+    await expect(page.getByText(/REFUSED \(INVALID_LIFECYCLE_JUMP\)/i)).toBeVisible();
 
     // 3. Mathematical Laboratory — interactive deterministic ECA instrument
     await page.getByRole('button', { name: 'Mathematical Laboratory' }).click();

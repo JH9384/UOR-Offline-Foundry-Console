@@ -46,6 +46,9 @@ jobs:
       - name: Mandatory TS/Python exhaustive one-step ECA cross-validation (261,120 cases)
         run: npm run eca:cross-validate-exhaustive
 
+      - name: Mandatory TS/Python Fano plane PG(2,2) cross-validation (5,040 permutations)
+        run: npm run fano:cross-validate
+
       - name: Production Vite build
         run: npm run build
 

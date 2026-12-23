@@ -1,0 +1,51 @@
+{
+  "schema": "uor.foundry.fano-cross-validation.v1",
+  "generatedAt": "2026-12-23T02:56:35.655Z",
+  "sourcePin": "JH9384/W33-Theory@481f9cae97aa4619b4ad5dbe1c6366fc963916b5",
+  "status": "PASS",
+  "checksPassed": 6,
+  "totalChecks": 6,
+  "checks": [
+    {
+      "name": "inputDigestSha256",
+      "passed": true,
+      "ts": "6ab59ecc280e462c9042e05f28a0599a8d2835f9f22a0e6e925fd5d72408b975",
+      "py": "6ab59ecc280e462c9042e05f28a0599a8d2835f9f22a0e6e925fd5d72408b975"
+    },
+    {
+      "name": "structureDigestSha256",
+      "passed": true,
+      "ts": "0fbde4a2ba897493710615eb150e41abb48052390fb668b1b77c736545f419fb",
+      "py": "0fbde4a2ba897493710615eb150e41abb48052390fb668b1b77c736545f419fb"
+    },
+    {
+      "name": "outputDigestSha256",
+      "passed": true,
+      "ts": "745f9fdfbc7f80a5df5061d1ee82d86fbf76a265e15421423a2c944119bc4dac",
+      "py": "745f9fdfbc7f80a5df5061d1ee82d86fbf76a265e15421423a2c944119bc4dac"
+    },
+    {
+      "name": "allAxiomsHold",
+      "passed": true,
+      "ts": true,
+      "py": true
+    },
+    {
+      "name": "automorphismCountGl32",
+      "passed": true,
+      "ts": 168,
+      "py": 168
+    },
+    {
+      "name": "distinctFanoLabelings30",
+      "passed": true,
+      "ts": 30,
+      "py": 30
+    }
+  ],
+  "digests": {
+    "inputDigestSha256": "6ab59ecc280e462c9042e05f28a0599a8d2835f9f22a0e6e925fd5d72408b975",
+    "structureDigestSha256": "0fbde4a2ba897493710615eb150e41abb48052390fb668b1b77c736545f419fb",
+    "outputDigestSha256": "745f9fdfbc7f80a5df5061d1ee82d86fbf76a265e15421423a2c944119bc4dac"
+  }
+}

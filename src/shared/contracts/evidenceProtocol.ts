@@ -35,24 +35,28 @@ export interface TrustedIssuerBinding {
   trustAnchorNote: string;
 }
 
-export const DEFAULT_TRUSTED_ISSUER_BINDINGS: readonly TrustedIssuerBinding[] = [
-  {
+export const DEFAULT_TRUSTED_ISSUER_BINDINGS: readonly TrustedIssuerBinding[] = Object.freeze([
+  Object.freeze({
     issuerId: 'uor-independent-verifier',
-    expectedRole: 'verification_authority',
-    allowedAuthModes: ['HMAC_SHA256_DETACHED', 'ED25519_DETACHED', 'BROWSER_LOCAL_SHA256'],
+    expectedRole: 'verification_authority' as const,
+    allowedAuthModes: Object.freeze([
+      'HMAC_SHA256_DETACHED',
+      'ED25519_DETACHED',
+      'BROWSER_LOCAL_SHA256',
+    ] as readonly ReceiptAuthMode[]),
     independentPublicKeyAttestation: false,
     trustAnchorNote:
       'Local verification authority policy engine. HMAC-SHA256 proves shared-secret integrity only, NOT independent public-key attestation. ED25519 remains fail-closed until a qualified verifier key is bound.',
-  },
-  {
+  }),
+  Object.freeze({
     issuerId: 'windmill-local',
-    expectedRole: 'execution',
-    allowedAuthModes: ['HMAC_SHA256_DETACHED'],
+    expectedRole: 'execution' as const,
+    allowedAuthModes: Object.freeze(['HMAC_SHA256_DETACHED'] as readonly ReceiptAuthMode[]),
     independentPublicKeyAttestation: false,
     trustAnchorNote:
       'Optional unbound execution adapter; cannot self-issue independent verification or qualification attestations.',
-  },
-] as const;
+  }),
+]);
 
 export type EvidenceClass =
   | 'SIMULATION'
@@ -143,7 +147,9 @@ export type EvidenceValidationFailureCode =
   | 'SIGNATURE_REQUIRED'
   | 'SIGNATURE_INVALID'
   | 'UNSUPPORTED_AUTH_MODE'
-  | 'INVALID_REPLAY_LINEAGE';
+  | 'INVALID_REPLAY_LINEAGE'
+  | 'CHECKPOINT_ANCHOR_REQUIRED'
+  | 'CHECKPOINT_ANCHOR_INVALID';
 
 export interface ReceiptValidationExpectation {
   experimentId?: string;
@@ -156,6 +162,11 @@ export interface ReceiptValidationExpectation {
   /** When true, symmetric HMAC is refused — independent asymmetric public-key attestation is required. */
   requireIndependentPublicKeyAttestation?: boolean;
   requireIndependentReplay?: boolean;
+  /** When true, requires a valid independently anchored journal checkpoint covering the journal. */
+  requireAnchoredCheckpoint?: boolean;
+  anchoredCheckpoint?: EvidenceJournalCheckpoint;
+  journalForCheckpoint?: EvidenceJournal;
+  priorCheckpoints?: readonly EvidenceJournalCheckpoint[];
   parentReceipt?: EvidenceReceipt;
   nowIso?: string;
   providers?: readonly FoundryProviderDescriptor[];
@@ -185,37 +196,115 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function normalizeForCanonicalJson(value: unknown): unknown {
-  if (value === undefined) return null;
-  if (value === null || typeof value === 'boolean' || typeof value === 'string') return value;
+const LONE_SURROGATE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
+const FORBIDDEN_CANONICAL_KEYS: ReadonlySet<string> = new Set([
+  '__proto__',
+  'constructor',
+  'prototype',
+]);
+
+function isStrictPlainObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const proto = Object.getPrototypeOf(value);
+  return proto === Object.prototype || proto === null;
+}
+
+function normalizeForCanonicalJson(
+  value: unknown,
+  seen: WeakSet<object>,
+  strict: boolean
+): unknown {
+  if (value === undefined) {
+    throw new Error('Undefined values are ambiguous and rejected in canonical JSON.');
+  }
+  if (value === null || typeof value === 'boolean') return value;
+  if (typeof value === 'string') {
+    if (LONE_SURROGATE_RE.test(value)) {
+      throw new Error('Lone Unicode surrogates are rejected in canonical JSON.');
+    }
+    return value;
+  }
   if (typeof value === 'number') {
     if (!Number.isFinite(value)) {
       throw new Error('Non-finite numbers are not permitted in canonical JSON.');
     }
-    return Object.is(value, -0) ? 0 : value;
+    if (Object.is(value, -0)) {
+      if (strict) {
+        throw new Error('Negative zero (-0) is ambiguous and rejected in strict canonical JSON.');
+      }
+      return 0;
+    }
+    return value;
   }
   if (typeof value === 'bigint') {
+    if (strict) {
+      throw new Error('Raw BigInt values must be encoded explicitly as strings in strict canonical JSON.');
+    }
     return value.toString(10);
   }
-  if (Array.isArray(value)) {
-    return value.map((item) => normalizeForCanonicalJson(item));
+  if (typeof value === 'function' || typeof value === 'symbol') {
+    throw new Error(`Values of type "${typeof value}" are rejected in canonical JSON.`);
   }
-  if (isPlainObject(value)) {
-    const out: Record<string, unknown> = {};
-    for (const key of Object.keys(value).sort()) {
-      if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue;
-      const v = value[key];
-      if (v !== undefined) {
-        out[key] = normalizeForCanonicalJson(v);
-      }
+  if (Array.isArray(value)) {
+    if (seen.has(value)) {
+      throw new Error('Circular array references are rejected in canonical JSON.');
     }
+    seen.add(value);
+    const out: unknown[] = [];
+    for (let i = 0; i < value.length; i += 1) {
+      if (!(i in value) || value[i] === undefined) {
+        throw new Error(`Sparse array hole or undefined element at index ${i} rejected in canonical JSON.`);
+      }
+      out.push(normalizeForCanonicalJson(value[i], seen, strict));
+    }
+    seen.delete(value);
     return out;
   }
-  return String(value);
+  if (isStrictPlainObject(value)) {
+    if (seen.has(value)) {
+      throw new Error('Circular object references are rejected in canonical JSON.');
+    }
+    seen.add(value);
+    const out: Record<string, unknown> = {};
+    const seenNormalizedKeys = new Set<string>();
+    const keys = Object.keys(value).sort();
+    for (const key of keys) {
+      if (FORBIDDEN_CANONICAL_KEYS.has(key)) {
+        throw new Error(`Forbidden prototype-pollution key "${key}" rejected in canonical JSON.`);
+      }
+      if (LONE_SURROGATE_RE.test(key)) {
+        throw new Error('Object key with lone Unicode surrogate rejected in canonical JSON.');
+      }
+      const nfc = key.normalize('NFC');
+      if (seenNormalizedKeys.has(nfc)) {
+        throw new Error(`Ambiguous Unicode-equivalent key collision detected for "${key}".`);
+      }
+      seenNormalizedKeys.add(nfc);
+      const v = value[key];
+      if (v === undefined) {
+        if (strict) {
+          throw new Error(`Undefined property "${key}" rejected in strict canonical JSON.`);
+        }
+        continue;
+      }
+      out[key] = normalizeForCanonicalJson(v, seen, strict);
+    }
+    seen.delete(value);
+    return out;
+  }
+  throw new Error('Non-plain object instances are ambiguous and rejected in canonical JSON.');
 }
 
 export function canonicalJsonStringify(value: unknown): string {
-  return JSON.stringify(normalizeForCanonicalJson(value));
+  return JSON.stringify(normalizeForCanonicalJson(value, new WeakSet(), false));
+}
+
+/**
+ * Strict canonical serialization for Phase 3+ evidence manifests and receipts.
+ * Additionally rejects `-0`, raw `BigInt`, and explicit `undefined` properties.
+ */
+export function canonicalJsonStringifyStrict(value: unknown): string {
+  return JSON.stringify(normalizeForCanonicalJson(value, new WeakSet(), true));
 }
 
 function bytesToHex(bytes: ArrayBuffer | Uint8Array): string {
@@ -700,6 +789,35 @@ export async function validateEvidenceReceipt(
     r.auth.mode !== 'BROWSER_LOCAL_SHA256'
   ) {
     fail('UNSUPPORTED_AUTH_MODE', `Unsupported receipt auth mode "${String(r.auth.mode)}".`);
+  }
+
+  // Independently anchored evidence checkpoint check
+  if (expectation.requireAnchoredCheckpoint) {
+    if (!expectation.anchoredCheckpoint || !expectation.journalForCheckpoint) {
+      fail(
+        'CHECKPOINT_ANCHOR_REQUIRED',
+        'Validation requires both an anchored EvidenceJournalCheckpoint and the EvidenceJournal containing the receipt.'
+      );
+    } else {
+      const cpCheck = await verifyJournalAgainstCheckpoint(
+        expectation.journalForCheckpoint,
+        expectation.anchoredCheckpoint,
+        expectation.priorCheckpoints ?? []
+      );
+      if (!cpCheck.valid) {
+        fail('CHECKPOINT_ANCHOR_INVALID', cpCheck.reason);
+      } else {
+        const presentInAnchoredPrefix = expectation.journalForCheckpoint.entries
+          .slice(0, expectation.anchoredCheckpoint.entryCount)
+          .some((e) => e.receipt.receiptId === r.receiptId);
+        if (!presentInAnchoredPrefix) {
+          fail(
+            'CHECKPOINT_ANCHOR_INVALID',
+            `Receipt "${r.receiptId}" is not included inside anchored checkpoint "${expectation.anchoredCheckpoint.checkpointId}" (${expectation.anchoredCheckpoint.entryCount} entries).`
+          );
+        }
+      }
+    }
   }
 
   const valid = failureCodes.length === 0;

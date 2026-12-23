@@ -7,7 +7,16 @@
  * unrelated structures without an explicit morphism witness.
  */
 
+import type { EvidenceReceipt, ReceiptValidationResult } from './evidenceProtocol.ts';
+
 export const MATH_OBJECT_SCHEMA = 'uor.foundry.math-object.v1' as const;
+
+export type MathQualificationTier =
+  | 'DECLARED'
+  | 'TESTED'
+  | 'REPRODUCED'
+  | 'PROVED'
+  | 'QUALIFIED';
 
 export type MathematicalObjectKind =
   | 'FINITE_SET'
@@ -433,6 +442,150 @@ export function evaluateMathematicalObjectQualification(
     mathematicalStatus: algebraicCheck.mathematicallyValid
       ? 'QUALIFIED_BY_CHECK'
       : 'MATHEMATICALLY_INVALID',
+  };
+}
+
+/**
+ * Evidence-bound morphism witness verification (Phase 3 hardened).
+ * Refuses to treat caller-supplied `witness.verified: true` as sufficient —
+ * requires an active, validated EvidenceReceipt bound to the witness.
+ */
+export function verifyEvidenceBoundMorphismWitness(params: {
+  source: MathematicalObjectDescriptor;
+  target: MathematicalObjectDescriptor;
+  witness: ExplicitMorphismWitness;
+  receipt?: EvidenceReceipt;
+  receiptValidation?: ReceiptValidationResult;
+  requireIndependentExternal?: boolean;
+}): {
+  equivalent: boolean;
+  tier: MathQualificationTier;
+  reason: string;
+} {
+  const { source, target, witness, receipt, receiptValidation, requireIndependentExternal = true } = params;
+  if (witness.sourceObjectId !== source.objectId || witness.targetObjectId !== target.objectId) {
+    return {
+      equivalent: false,
+      tier: 'DECLARED',
+      reason: `Morphism witness "${witness.witnessId}" does not bind "${source.objectId}" -> "${target.objectId}".`,
+    };
+  }
+  if (witness.morphismKind !== 'ISOMORPHISM' && witness.morphismKind !== 'BIJECTION') {
+    return {
+      equivalent: false,
+      tier: 'DECLARED',
+      reason: `Morphism kind "${witness.morphismKind}" does not establish structural equivalence.`,
+    };
+  }
+  if (!receipt || !receiptValidation || !receiptValidation.valid) {
+    return {
+      equivalent: false,
+      tier: 'DECLARED',
+      reason: `Caller-supplied witness.verified=${String(witness.verified)} is ignored without a valid EvidenceReceipt.`,
+    };
+  }
+  if (receipt.revocationState !== 'ACTIVE') {
+    return {
+      equivalent: false,
+      tier: 'DECLARED',
+      reason: `Evidence receipt "${receipt.receiptId}" is ${receipt.revocationState}.`,
+    };
+  }
+  if (requireIndependentExternal && !receiptValidation.authenticatedExternal) {
+    return {
+      equivalent: false,
+      tier: receipt.evidenceClass === 'BROWSER_LOCAL_COMPUTATION' ? 'TESTED' : 'DECLARED',
+      reason: `Morphism witness "${witness.witnessId}" requires an independently authenticated external receipt (got ${receipt.evidenceClass}).`,
+    };
+  }
+  const tier: MathQualificationTier =
+    receipt.evidenceClass === 'FORMAL_PROOF'
+      ? 'PROVED'
+      : receipt.evidenceClass === 'INDEPENDENT_REPLAY'
+        ? 'REPRODUCED'
+        : receipt.evidenceClass === 'LOCAL_EXECUTION' || receipt.evidenceClass === 'BROWSER_LOCAL_COMPUTATION'
+          ? 'TESTED'
+          : 'DECLARED';
+  return {
+    equivalent: true,
+    tier,
+    reason: `Morphism witness "${witness.witnessId}" bound to active receipt "${receipt.receiptId}" (${receipt.evidenceClass}).`,
+  };
+}
+
+/**
+ * Evaluates mathematical object qualification using authenticated evidence
+ * rather than caller-supplied booleans, keeping DECLARED / TESTED / REPRODUCED /
+ * PROVED / QUALIFIED strictly distinct.
+ */
+export function evaluateAuthenticatedMathQualification(params: {
+  descriptor: MathematicalObjectDescriptor;
+  algebraicCheck?: AlgebraicLawCheckResult;
+  receipt?: EvidenceReceipt;
+  receiptValidation?: ReceiptValidationResult;
+}): {
+  schemaValid: boolean;
+  mathematicalValid: boolean;
+  tier: MathQualificationTier;
+  reason: string;
+} {
+  const base = evaluateMathematicalObjectQualification(params.descriptor, params.algebraicCheck);
+  if (!base.schemaValid) {
+    return {
+      schemaValid: false,
+      mathematicalValid: false,
+      tier: 'DECLARED',
+      reason: `Schema invalid: ${base.schemaErrors.join('; ')}`,
+    };
+  }
+  if (params.algebraicCheck && !params.algebraicCheck.mathematicallyValid) {
+    return {
+      schemaValid: true,
+      mathematicalValid: false,
+      tier: 'DECLARED',
+      reason: `Algebraic check failed: ${params.algebraicCheck.violations.join('; ')}`,
+    };
+  }
+  const { receipt, receiptValidation } = params;
+  if (!receipt || !receiptValidation || !receiptValidation.valid || receipt.revocationState !== 'ACTIVE') {
+    return {
+      schemaValid: true,
+      mathematicalValid: Boolean(params.algebraicCheck?.mathematicallyValid),
+      tier: params.algebraicCheck?.mathematicallyValid ? 'TESTED' : 'DECLARED',
+      reason: params.algebraicCheck?.mathematicallyValid
+        ? 'Passed local algebraic check only; lacks valid active EvidenceReceipt for higher qualification.'
+        : 'Schema-valid declaration only; no algebraic check or authenticated receipt supplied.',
+    };
+  }
+  if (receiptValidation.authenticatedExternal && receipt.evidenceClass === 'FORMAL_PROOF' && receipt.issuerRole === 'verification_authority') {
+    return {
+      schemaValid: true,
+      mathematicalValid: true,
+      tier: 'PROVED',
+      reason: `Formal proof receipt "${receipt.receiptId}" validated from verification_authority "${receipt.issuerId}".`,
+    };
+  }
+  if (receiptValidation.authenticatedExternal && receipt.evidenceClass === 'INDEPENDENT_REPLAY') {
+    return {
+      schemaValid: true,
+      mathematicalValid: true,
+      tier: 'REPRODUCED',
+      reason: `Independent replay receipt "${receipt.receiptId}" validated; QUALIFIED still requires verification_authority release sign-off.`,
+    };
+  }
+  if (receipt.evidenceClass === 'BROWSER_LOCAL_COMPUTATION' || receipt.evidenceClass === 'LOCAL_EXECUTION') {
+    return {
+      schemaValid: true,
+      mathematicalValid: Boolean(params.algebraicCheck?.mathematicallyValid),
+      tier: 'TESTED',
+      reason: `Receipt "${receipt.receiptId}" (${receipt.evidenceClass}) establishes TESTED status only.`,
+    };
+  }
+  return {
+    schemaValid: true,
+    mathematicalValid: false,
+    tier: 'DECLARED',
+    reason: `Simulation or unauthenticated receipt "${receipt.receiptId}" cannot advance beyond DECLARED.`,
   };
 }
 

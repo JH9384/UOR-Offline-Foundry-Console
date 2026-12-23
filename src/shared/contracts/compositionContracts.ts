@@ -276,6 +276,37 @@ export const REGISTERED_COMPOSABLE_INSTRUMENTS: readonly ComposableInstrumentDec
     availableInBrowserSandbox: true,
     executionEnabled: false,
   },
+  {
+    instrumentId: 'inst:fano-pg22-ref',
+    label: 'Fano Plane PG(2,2) Exact Incidence Instrument (TS)',
+    providerRole: 'execution',
+    capabilityId: 'instrument:fano-pg22',
+    inputs: [
+      {
+        portId: 'gf2-spec',
+        label: 'GF(2)^3 Vector Space Spec',
+        domainKind: 'GEOMETRIC_OBJECT',
+        requiredInvariants: [],
+        preservedInvariants: ['exact_gf2_incidence'],
+        invariantTiers: { exact_gf2_incidence: 'TESTED' },
+      },
+    ],
+    outputs: [
+      {
+        portId: 'incidence-out',
+        label: 'Exact 7x7 Incidence Matrix & Axiom Report',
+        domainKind: 'GEOMETRIC_OBJECT',
+        requiredInvariants: [],
+        preservedInvariants: ['exact_gf2_incidence', 'self_dual_pg22'],
+        invariantTiers: { exact_gf2_incidence: 'TESTED', self_dual_pg22: 'TESTED' },
+      },
+    ],
+    dependencies: [],
+    estimatedCellBudget: 5040,
+    requiredEvidenceClass: 'BROWSER_LOCAL_COMPUTATION',
+    availableInBrowserSandbox: true,
+    executionEnabled: false,
+  },
 ] as const;
 
 export function evaluateCompositionPlan(
